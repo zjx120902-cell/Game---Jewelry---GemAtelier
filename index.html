@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>宝石工坊 Gem Atelier</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&display=swap">
+<style>
+:root{--ink:#2b211b;--paper:#f4ecdc;--paper2:#e9dec8;--brass:#b98a3e;--moss:#4d7a55;--line:#cdbf9f;--mute:#7b6c5c;--bad:#a8492f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1c1512;color:var(--ink);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;font-size:15px;line-height:1.5}
+h1,h2,h3,.serif{font-family:"Noto Serif SC","Songti SC","STSong",serif;margin:0}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#top{position:fixed;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;padding:8px 10px;z-index:5;pointer-events:none}
+#top>*{pointer-events:auto}
+#steps{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+#steps::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid rgba(244,236,220,.35);background:rgba(28,21,18,.62);color:#e9dec8;border-radius:999px;padding:5px 10px;font-size:12.5px;white-space:nowrap;cursor:pointer}
+.chip.on{background:var(--paper);color:var(--ink);border-color:var(--paper);font-weight:600}
+.chip.off{opacity:.42}
+.chip.done::before{content:"✓ ";color:#9fd0a6}
+.chip.on.done::before{color:var(--moss)}
+#ui{position:fixed;inset:0;z-index:6;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end}
+#panel{pointer-events:auto;max-height:46vh;overflow-y:auto;overscroll-behavior:contain;background:var(--paper);border-radius:16px 16px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 -6px 24px rgba(0,0,0,.35)}
+@media(min-width:860px){#ui{align-items:flex-end;justify-content:flex-start;padding:60px 16px 16px}#panel{width:372px;max-height:100%;border-radius:14px}}
+#panel h2{font-size:18px}
+.tip{background:#fff8e6;border-left:3px solid var(--brass);padding:6px 9px;border-radius:4px;margin:8px 0;font-size:13.5px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.lab{font-size:12.5px;color:var(--mute);min-width:64px}
+button{font:inherit;color:inherit}
+.b{border:1px solid var(--line);background:#fffaf0;border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:14px}
+.b.sel{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.b.pri{background:var(--moss);color:#fff;border-color:var(--moss);font-weight:600}
+.b.big{width:100%;min-height:48px;font-size:16px}
+.b:disabled{opacity:.4}
+.b.lock{opacity:.55;border-style:dashed}
+.b.warn{color:var(--bad)}
+input[type=range]{flex:1;min-width:120px;accent-color:var(--moss);height:28px}
+input[type=text]{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;background:#fffdf7}
+.small{font-size:12.5px;color:var(--mute)}
+#overlay{position:fixed;inset:0;z-index:10;display:none;overflow:auto;background:rgba(24,17,13,.72);padding:18px 14px 30px}
+#overlay.show{display:block}
+.sheet{max-width:640px;margin:0 auto;background:var(--paper);border-radius:14px;padding:18px 16px;box-shadow:0 10px 40px rgba(0,0,0,.5);background-image:repeating-linear-gradient(transparent 0 27px,rgba(120,100,70,.09) 27px 28px)}
+.sheet h1{font-size:26px;letter-spacing:.06em}
+.sheet h2{font-size:19px;margin-top:4px}
+.sub{color:var(--mute);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase}
+.letter{background:#fbf6ea;border:1px solid var(--line);border-radius:6px;padding:16px;margin:12px 0;position:relative}
+.letter.sealed{opacity:.75}
+.seal{position:absolute;right:14px;top:12px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:"Noto Serif SC",serif;font-weight:700;box-shadow:inset 0 0 0 3px rgba(255,255,255,.25),0 2px 4px rgba(0,0,0,.3)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px;margin:10px 0}
+.card{background:#fffaf0;border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;position:relative}
+.card canvas,.card img{width:100%;aspect-ratio:1;border-radius:6px;display:block;background:#f7f0e0;object-fit:cover}
+.card.locked{cursor:default}
+.card.locked canvas{filter:grayscale(1) opacity(.5)}
+.card b{display:block;font-size:14px;margin-top:5px}
+.tag{display:inline-block;font-size:11px;border-radius:4px;padding:1px 6px;background:var(--paper2);color:var(--mute);margin-right:4px}
+.tag.new{background:var(--brass);color:#fff}
+.tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+.judge{border-top:1px dashed var(--line);padding:9px 0}
+.judge b{font-family:"Noto Serif SC",serif}
+.score{float:right;font-family:"Noto Serif SC",serif;font-size:18px;color:var(--moss)}
+.award{background:linear-gradient(135deg,#f7e6b8,#e9c979);border-radius:8px;padding:8px 10px;margin:6px 0;font-weight:600}
+#toast{position:fixed;left:50%;top:56px;transform:translateX(-50%);background:rgba(28,21,18,.9);color:#f4ecdc;padding:8px 14px;border-radius:999px;font-size:13.5px;z-index:20;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+#loupe{position:fixed;inset:0;pointer-events:none;z-index:4;display:none;background:radial-gradient(circle at 50% 30%,transparent 0 118px,rgba(20,14,10,.0) 119px,rgba(20,14,10,.72) 122px)}
+#loupe.show{display:block}
+.bar{position:relative;height:22px;border-radius:11px;background:#d9c9a8;margin:6px 0;overflow:hidden}
+.bar b{position:absolute;top:0;height:100%}#tzy{background:#e7c75a}#tzg{background:#6fa877}
+.bar i{position:absolute;top:-2px;width:4px;height:26px;background:var(--ink);border-radius:2px;left:0}
+.facets{display:flex;gap:5px;flex-wrap:wrap}
+.fc{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:#fffaf0;font-size:11px;line-height:1.1;cursor:pointer;display:grid;place-items:center;text-align:center}
+.fc.cur{border-color:var(--brass);box-shadow:0 0 0 3px rgba(185,138,62,.25)}
+.fc.ok{background:#e4f0e3;border-color:var(--moss)}
+.fc.off{background:#f6e2d6;border-color:var(--bad)}
+.meter{height:8px;border-radius:4px;background:var(--paper2);overflow:hidden;flex:1}
+.meter i{display:block;height:100%;background:var(--moss);width:0}
+#grind{touch-action:none;user-select:none;-webkit-user-select:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loupe"></div>
+<div id="top"><button class="chip" data-a="home">⌂ 工坊</button><div id="steps"></div><button class="chip" id="money" data-a="shop">¥0</button><button class="chip" data-a="journal">手账</button><button class="chip" id="snd" data-a="sound">♪</button></div>
+<div id="ui"><div id="panel"></div></div>
+<div id="overlay"></div>
+<div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+/* ================= 基础 ================= */
+const $=(s,e=document)=>e.querySelector(s);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+function rng(seed){let s=(seed>>>0)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+
+/* ================= 数据表 ================= */
+const ROUGHS={
+ aqua:{name:'晨露海蓝',color:0x9fdcee,op:.6,hue:'clear',col:'淡蓝，近乎无色',tr:'通透，能看穿到底',inc:'几缕细如雨丝的针状内含物',incName:'雨丝'},
+ moss:{name:'苔纹绿髓',color:0x2f8050,op:.86,hue:'green',dens:.3,col:'深绿，带一点灰',tr:'半透，光只进去一半',inc:'一条像树枝的墨绿纹路',incName:'树枝纹'},
+ rose:{name:'蔷薇碧玺',color:0xee8fae,op:.72,hue:'pink',col:'粉红，边缘转浅',tr:'清澈，略带雾感',inc:'一道由深到浅的色带',incName:'色带'},
+ moon:{name:'月光石',color:0xe3ebf7,op:.78,hue:'milky',milk:.8,col:'乳白，转动时泛蓝',tr:'半透，像隔着薄雾',inc:'一层会游动的蓝晕',incName:'蓝晕',lock:'打开「月光海岸」邀请函'},
+ amethyst:{name:'紫水晶',color:0x8a4fd0,hue:'purple',col:'葡萄紫，深浅成带',tr:'通透',inc:'几道平行的色带',incName:'色带'},
+ fanta:{name:'芬达石',color:0xff7a1a,hue:'orange',col:'橙汁一样的亮橙',tr:'通透，火彩强',inc:'羽毛状的细小裂隙',incName:'羽纹'},
+ paraiba:{name:'帕拉伊巴',color:0x1fd6c8,hue:'teal',col:'泳池一样的霓虹蓝绿',tr:'通透',inc:'细小的气液包体',incName:'包体'},
+ ruby:{name:'红宝石',color:0xd0122e,hue:'red',dens:.5,col:'鸽血一样的正红',tr:'通透，略带丝绒感',inc:'交织的金红石细针',incName:'丝绢'},
+ jade:{name:'翡翠',color:0x1f9d55,hue:'green',cabOnly:1,milk:.2,col:'阳绿，色匀',tr:'半透，起荧光',inc:'棉絮状的白色絮丝',incName:'棉絮'},
+ catseye:{name:'猫眼石',color:0xb8963a,hue:'gold',cabOnly:1,fx:1,milk:.15,col:'蜜黄',tr:'半透',inc:'平行排列的丝状包体，正是它们聚出那道眼线',incName:'丝状包体'},
+ opal:{name:'欧珀',color:0xdfe9ee,hue:'milky',cabOnly:1,fx:2,milk:.25,col:'乳白底，转动时七彩',tr:'半透',inc:'成片的变彩色斑',incName:'色斑'},
+ night:{name:'夜蓝尖晶',color:0x1d3278,op:.9,hue:'night',dens:.26,col:'很深的蓝，近黑',tr:'只有强光下才透',inc:'星点状的细小晶体',incName:'星点',lock:'完成「月光海岸」展会'}};
+const ACC={clear:{name:'水晶',color:0xf2f8fb},green:{name:'绿榴石',color:0x3fae62},pink:{name:'粉晶',color:0xf3a6bc},blue:{name:'海蓝',color:0x7fc8e6},pearl:{name:'小珍珠',color:0xf5f0e6,lock:'打开「月光海岸」邀请函'}};
+const METALS={yellow:{name:'黄金',color:0xd9a136,warm:1},white:{name:'白金',color:0xdfe2e6,warm:0},rose:{name:'玫瑰金',color:0xdb9078,warm:1}};
+const CUTS={round:'圆形',oval:'椭圆形',pear:'水滴形',emerald:'祖母绿切割',cab:'蛋面'};const ASH={round:'圆形',marquise:'马眼',pear:'水滴'};
+const BANDS={plain:{name:'直臂'},wave:{name:'波浪臂',lock:'打开「月光海岸」邀请函'}};
+const STEPS=['布局草图','挑选原石','切割打磨','制作戒托','镶嵌抛光','试戴送展'];
+const NF=6,MM=4.8; // 刻面组数；1 个尺寸单位 ≈ 4.8mm 主石直径
+const A=(u,v,s,g,p,sh)=>({u,v,s,g,p,sh});
+const ringOf=(n,rad,s,g,sh,ph=0)=>Array.from({length:n},(_,k)=>A(+(rad*Math.cos(k*Math.PI*2/n+ph)).toFixed(3),+(rad*Math.sin(k*Math.PI*2/n+ph)).toFixed(3),s,typeof g==='function'?g(k):g,null,sh));
+const SK={
+ r1:{theme:'rain',name:'叶尖露珠',style:'水滴形 · 极简',L:{rough:'aqua',cut:'pear',size:1.2,rot:Math.PI/2,mu:0,mv:0,metal:'white',bandW:.14,band:'plain',setting:'prong',height:.4,halo:0,pave:0,accents:[]}},
+ r2:{theme:'rain',name:'苔上小花',style:'不对称 · 马眼叶片',L:{rough:'moss',cut:'oval',size:1.35,rot:.5,mu:-.08,mv:0,metal:'yellow',bandW:.18,band:'plain',setting:'prong',height:.3,halo:0,pave:0,accents:[A(.5,-.2,1.5,'green',null,'marquise'),A(.52,.22,1.2,'green',null,'marquise'),A(.66,.02,1.25,'pink'),A(.8,-.1,.7,'clear')]}},
+ r3:{theme:'rain',name:'花瓣怀抱',style:'包镶 · 六瓣花',cond:'带一件包镶作品参加任意一场展会',L:{rough:'rose',cut:'round',size:1.15,rot:0,mu:0,mv:0,metal:'rose',bandW:.17,band:'plain',setting:'bezel',height:.3,halo:0,pave:0,accents:ringOf(6,.52,1.6,k=>k%2?'clear':'pink','marquise',.52)}},
+ c1:{theme:'coast',name:'潮线',style:'波浪臂 · 渐变配石',cond:'打开「月光海岸」邀请函',L:{rough:'aqua',cut:'oval',size:1.4,rot:Math.PI/2,mu:0,mv:0,metal:'white',bandW:.2,band:'wave',setting:'prong',height:.35,halo:0,pave:0,accents:[A(.56,.05,1.5,'clear'),A(.72,.01,1.1,'clear'),A(.85,-.03,.8,'clear'),A(.95,-.06,.55,'clear')]}},
+ c2:{theme:'coast',name:'海上倒影',style:'蛋面 · 双石错位',cond:'完成一件不对称作品并参展',L:{rough:'moon',cut:'cab',size:1.3,rot:0,mu:-.14,mv:.08,metal:'white',bandW:.17,band:'plain',setting:'bezel',height:.3,halo:0,pave:0,accents:[A(.4,-.22,3,'pearl')]}},
+ c3:{theme:'coast',name:'满月',style:'蛋面 · 单圈围镶',cond:'用一件包镶戒指拿到工艺奖',L:{rough:'moon',cut:'cab',size:1.55,rot:0,mu:0,mv:0,metal:'yellow',bandW:.2,band:'plain',setting:'bezel',height:.15,halo:1,pave:0,accents:[]}},
+ x1:{theme:'extra',name:'双生枝',style:'枝蔓',cond:'用两种不同布局完成同一个主题',L:{rough:'moss',cut:'pear',size:1.15,rot:.9,mu:-.22,mv:0,metal:'rose',bandW:.16,band:'plain',setting:'prong',height:.35,halo:0,pave:0,accents:[A(.2,.34,1.2,'green',null,'marquise'),A(.42,.4,1,'clear',null,'marquise'),A(.62,.43,.85,'green',null,'marquise'),A(.34,-.32,1,'pink')]}},
+ m1:{theme:'research',name:'花托',style:'花瓣托 · 隐藏式',cond:'在「研究」里完成「花瓣托」',L:{rough:'rose',cut:'round',size:1.2,rot:0,mu:0,mv:0,metal:'rose',bandW:.15,band:'plain',setting:'hidden',height:.5,halo:0,pave:0,gp:0,motif:'petal',accents:[]}},
+ m2:{theme:'research',name:'浅水',style:'游鱼',cond:'在「研究」里完成「游鱼」',L:{rough:'aqua',cut:'pear',size:1.25,rot:0,mu:0,mv:0,metal:'white',bandW:.15,band:'wave',setting:'prong',height:.45,halo:0,pave:0,gp:0,motif:'fish',accents:[]}},
+ m3:{theme:'research',name:'停',style:'蝴蝶',cond:'在「研究」里完成「蝴蝶」',L:{rough:'moss',cut:'oval',size:1,rot:0,mu:0,mv:0,metal:'white',bandW:.14,band:'plain',setting:'prong',height:.5,halo:0,pave:0,gp:0,motif:'butterfly',accents:[]}},
+ m4:{theme:'research',name:'点水',style:'蜻蜓',cond:'在「研究」里完成「蜻蜓」',L:{rough:'aqua',cut:'oval',size:.9,rot:0,mu:.1,mv:0,metal:'white',bandW:.14,band:'plain',setting:'prong',height:.5,halo:0,pave:0,gp:0,motif:'dragonfly',accents:[]}},
+ s1:{theme:'sins',name:'傲慢 · 冠冕',style:'高架 · 双圈围镶',cond:'在「研究」里完成这张高级图纸',L:{rough:'amethyst',cut:'oval',size:1.75,rot:Math.PI/2,mu:0,mv:0,metal:'white',bandW:.18,band:'plain',setting:'prong',height:.85,halo:2,pave:1,gp:1,motif:'none',accents:[]}},
+ s2:{theme:'sins',name:'嫉妒 · 窥',style:'翡翠蛋面 · 双石',cond:'在「研究」里完成这张高级图纸',L:{rough:'jade',cut:'cab',size:1.45,rot:0,mu:-.16,mv:.06,metal:'yellow',bandW:.2,band:'plain',setting:'bezel',height:.25,halo:0,pave:0,gp:1,motif:'none',accents:[A(.42,-.22,2.9,'green'),A(.7,-.02,.7,'clear')]}},
+ s3:{theme:'sins',name:'暴怒 · 荆棘',style:'尖刺放射',cond:'在「研究」里完成这张高级图纸',L:{rough:'ruby',cut:'emerald',size:1.3,rot:.35,mu:-.06,mv:0,metal:'rose',bandW:.16,band:'plain',setting:'prong',height:.5,halo:0,pave:0,gp:0,motif:'none',accents:ringOf(6,.6,1.6,'clear','marquise',.15)}},
+ s4:{theme:'sins',name:'懒惰 · 卧月',style:'欧珀蛋面 · 宽圈',cond:'在「研究」里完成这张高级图纸',L:{rough:'opal',cut:'cab',size:1.7,rot:0,mu:0,mv:0,metal:'yellow',bandW:.36,band:'plain',setting:'bezel',height:0,halo:0,pave:0,gp:1,motif:'none',accents:[]}},
+ d1:{theme:'deco',name:'阶梯',style:'对称阶梯 · 密镶',cond:'完成「月光海岸」展会',L:{rough:'night',cut:'emerald',size:1.45,rot:0,mu:0,mv:0,metal:'white',bandW:.3,band:'plain',setting:'bezel',height:.2,halo:1,pave:1,accents:[]}}
+};
+const Q=(err,tight,pol)=>({cutProg:Array(NF).fill(1),cutErr:err,cutDone:true,roughPicked:true,cast:true,seated:true,tilt:0,tight,polish:Array(12).fill(pol)});
+const THEMES={
+ rain:{name:'雨后花园',en:'Garden After Rain',seal:'#4d7a55',ch:'雨',target:80,minTheme:66,minCraft:60,
+  brief:'雨刚停。叶尖还挂着水，苔藓吸饱了颜色，花在湿气里慢慢张开。请用一枚戒指留住这一刻——可以是一滴露珠，也可以是一小片开了花的苔藓。',
+  bg:0x9fb8a4,floor:0x2c4435,ped:0x5d7a62,light:0xfff3d6,
+  npcs:[
+   {name:'一滴',by:'禾青',note:'只留一滴水的重量。',L:{rough:'aqua',cut:'round',size:1,rot:0,mu:0,mv:0,metal:'white',bandW:.13,band:'plain',setting:'prong',height:.5,halo:0,pave:0,accents:[]},q:Q([1,-2,1,0,2,-1],[1,.75,1,1],1)},
+   {name:'苔阶',by:'骆北',note:'苔藓沿着石阶往上爬。',keepInc:true,L:{rough:'moss',cut:'emerald',size:1.3,rot:0,mu:-.1,mv:0,metal:'yellow',bandW:.26,band:'plain',setting:'bezel',height:.2,halo:0,pave:0,accents:[A(.5,.1,1.3,'green'),A(.66,.01,1,'green'),A(.8,-.08,.7,'clear')]},q:Q([2,1,-3,1,0,2],[1,1,.75,1],.92)},
+   {name:'初绽',by:'阮棠',note:'花瓣把花心抱住。',L:{rough:'rose',cut:'oval',size:1.15,rot:0,mu:0,mv:0,metal:'rose',bandW:.18,band:'plain',setting:'bezel',height:.3,halo:0,pave:0,accents:ringOf(5,.56,1.5,'pink','marquise',.3)},q:Q([3,-4,2,1,-2,3],[.75,1,1,.75],.84)}]},
+ coast:{name:'月光海岸',en:'Moonlit Shore',seal:'#3b5a8c',ch:'月',target:85,minTheme:70,minCraft:65,
+  brief:'夜里退潮。月亮在水面上碎成一条路，浪把泡沫留在沙上又带走。请做一枚戴在手上像海岸夜晚的戒指——海浪、倒影、月亮、潮线，取哪一样都行。',
+  bg:0x0e1a33,floor:0x0b1428,ped:0xb9ae98,light:0xcfe0ff,
+  npcs:[
+   {name:'退潮',by:'禾青',note:'浪退了，泡沫还在。',L:SK.c1.L,q:Q([1,2,-1,0,-2,1],[1,1,.75,1],.92)},
+   {name:'双月',by:'阮棠',note:'天上一个，水里一个。',L:{rough:'moon',cut:'cab',size:1.25,rot:0,mu:-.12,mv:.1,metal:'white',bandW:.16,band:'plain',setting:'bezel',height:.3,halo:0,pave:0,accents:[A(.4,-.24,2.8,'pearl')]},q:Q([2,-2,3,1,-1,2],[1,.75,1,1],.84)},
+   {name:'夜航',by:'骆北',note:'没有灯的海，只有两点船火。',L:{rough:'night',cut:'emerald',size:1.4,rot:0,mu:0,mv:0,metal:'yellow',bandW:.24,band:'plain',setting:'prong',height:.3,halo:0,pave:0,accents:[A(.56,0,1.5,'pearl','a'),A(-.56,0,1.5,'pearl','a')]},q:Q([1,1,-2,2,0,-1],[1,1,1,.75],1)}]},
+ sins:{name:'七宗罪',en:'Seven Sins',seal:'#7a1f2b',ch:'罪',target:90,minTheme:74,minCraft:70,
+  brief:'高级珠宝展的命题：从傲慢、贪婪、色欲、嫉妒、暴食、暴怒、懒惰里选一宗，用一枚戒指把它说出来。评委不看你选了哪一宗，只看作品里读不读得出来。',
+  bg:0x1a0b10,floor:0x0d0608,ped:0x2a2226,light:0xffd9b0,
+  npcs:[
+   {name:'冠',by:'阮棠',note:'傲慢：不肯低头的一颗。',L:{rough:'amethyst',cut:'oval',size:1.8,rot:Math.PI/2,mu:0,mv:0,metal:'white',bandW:.18,band:'plain',setting:'prong',height:.8,halo:2,pave:1,gp:1,motif:'none',accents:[]},q:Q([1,-1,2,0,1,-2],[1,1,1,.75],1)},
+   {name:'藏',by:'骆北',note:'贪婪：金子里再镶金子。',L:{rough:'fanta',cut:'emerald',size:1.5,rot:0,mu:0,mv:0,metal:'yellow',bandW:.38,band:'plain',setting:'bezel',height:.2,halo:1,pave:1,gp:1,motif:'none',accents:[]},q:Q([2,1,-2,1,0,2],[1,1,1,1],.92)},
+   {name:'余烬',by:'禾青',note:'暴怒：烧过之后还烫手。',L:{rough:'ruby',cut:'pear',size:1.3,rot:.5,mu:-.1,mv:0,metal:'rose',bandW:.16,band:'plain',setting:'prong',height:.5,halo:0,pave:0,gp:0,motif:'none',accents:ringOf(5,.56,1.4,'clear','marquise',.2).slice(0,4)},q:Q([1,2,-1,1,-2,1],[1,.75,1,1],.92)}]},
+ deco:{name:'装饰艺术之夜',en:'Art Deco Night',seal:'#8a6d2b',ch:'夜',sealed:true,
+  brief:'黑漆、镜面、阶梯形的霓虹。这封邀请函还没有到开启的日子。',bg:0x111111,floor:0,ped:0,light:0,npcs:[]}
+};
+const JUDGES=[{id:'craft',name:'岑师傅',role:'珠宝工匠'},{id:'design',name:'苏叶',role:'设计师'},{id:'curator',name:'闻澜',role:'策展人'}];
+
+/* ================= 存档 ================= */
+const KEY='gemAtelier.v2';
+const SEED=1200,FLOOR=320;
+function fresh(){return{v:2,draft:null,entries:[],unlocked:{themes:['rain'],sketches:['r1','r2'],roughs:['aqua','moss','rose'],accents:['clear','green','pink','blue'],bands:['plain']},opened:['rain'],userSketches:[],assist:true,sound:true,intro:false,pending:null,fresh:[],money:SEED,seed:1,up:{},upV:2,stock:[],sales:{},motifs:[],done:{},res:null}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===2){if(s.money==null)s.money=0;if(!s.up)s.up={};if(!s.seed){s.money+=SEED;s.seed=1}if(!s.stock)s.stock=[];if(!s.sales)s.sales={};if(!s.motifs)s.motifs=[];if(!s.done)s.done={};if(!s.upV){['guide','setter','buff'].forEach(k=>{if(s.up[k])s.up[k]=2});if(s.up.mold){s.up.furnace=3;delete s.up.mold}s.upV=2}if(!s.unlocked.themes.includes('sins')&&s.entries.some(e=>e.themeId==='coast'&&e.results.pass!==false))s.unlocked.themes.splice(s.unlocked.themes.indexOf('deco')<0?s.unlocked.themes.length:s.unlocked.themes.indexOf('deco'),0,'sins');return s}}catch(e){}return fresh()}
+let S=load(),D=S.draft,saveT;
+function save(){S.draft=D;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},200)}
+const LK=['rough','cut','size','rot','mu','mv','metal','bandW','band','setting','height','halo','pave','gp','motif'];
+function layoutOf(d){const L={};LK.forEach(k=>L[k]=d[k]);L.accents=clone(d.accents);return L}
+function safeLayout(L){L=clone(L);const U=S.unlocked;if(!U.roughs.includes(L.rough)){L.rough='aqua';if(L.cut==='cab')L.cut='oval'}if(L.motif&&L.motif!=='none'&&!S.motifs.includes(L.motif))L.motif='none';if(!U.bands.includes(L.band))L.band='plain';L.accents.forEach(a=>{if(!U.accents.includes(a.g))a.g='clear'});return L}
+function newDesign(themeId,L){return Object.assign({id:uid(),themeId,name:'',note:'',angle:1,rough:'aqua',keepInc:false,roughPicked:false,cut:'round',cutProg:Array(NF).fill(0),cutErr:Array(NF).fill(0),cutDone:false,size:1,rot:0,mu:0,mv:0,metal:'yellow',bandW:.24,band:'plain',setting:'prong',height:.4,halo:0,pave:0,gp:0,motif:'none',cast:false,accents:[],sym:false,seated:false,tilt:0,tight:[0,0,0,0],polish:Array(12).fill(0),step:0},L?clone(L):{})}
+function npcDesign(n){return Object.assign(newDesign(null,n.L),n.q,{name:n.name,note:n.note,by:n.by,keepInc:!!n.keepInc,cutErr:n.q.cutErr.slice(),tight:n.q.tight.slice()})}
+
+/* ================= 声音 ================= */
+const AU={ctx:null,init(){if(this.ctx||!S.sound)return;try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();const n=this.ctx.sampleRate,b=this.ctx.createBuffer(1,n,n),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;this.nb=b}catch(e){}},
+ tone(f,dur,g=.15,type='sine',when=0,f2){if(!this.ctx||!S.sound)return;const c=this.ctx,t=c.currentTime+when,o=c.createOscillator(),v=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v).connect(c.destination);o.start(t);o.stop(t+dur+.02)},
+ noise(dur,freq,q=1,g=.2,when=0,type='bandpass'){if(!this.ctx||!S.sound)return null;const c=this.ctx,t=c.currentTime+when,s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain();s.buffer=this.nb;s.loop=true;f.type=type;f.frequency.value=freq;f.Q.value=q;v.gain.setValueAtTime(g,t);if(dur)v.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(v).connect(c.destination);s.start(t);if(dur)s.stop(t+dur+.02);return{s,v}},
+ tap(){this.noise(.09,320,1.2,.5,0,'lowpass');this.tone(140,.08,.25,'sine',0,70)},
+ click(){this.noise(.018,5200,3,.5);this.tone(2600,.03,.2,'square');this.noise(.03,3000,2,.45,.055);this.tone(1500,.05,.22,'triangle',.055)},
+ ding(){this.tone(1318,.5,.14);this.tone(1976,.7,.08,'sine',.04)},
+ shimmer(){this.tone(2400,.25,.05,'sine',0,3600);this.noise(.2,7000,4,.05)},
+ lights(i=0){this.noise(.12,180,1,.6,0,'lowpass');this.tone(90,.25,.3,'sine',0,50);this.tone(660+i*110,.9,.06,'sine',.05)},
+ fanfare(){[523,659,784,1046].forEach((f,i)=>{this.tone(f,1.4,.09,'triangle',i*.12);this.tone(f*2,1.2,.03,'sine',i*.12)})},
+ grindOn(){if(this.g||!this.ctx||!S.sound)return;this.g=this.noise(0,2600,1.5,.16)},grindOff(){if(this.g){try{this.g.s.stop()}catch(e){}this.g=null}}};
+
+/* ================= 渲染器 ================= */
+// 这一版 three 不做颜色管理：把十六进制颜色统一当作 sRGB 转成线性
+{const sh=THREE.Color.prototype.setHex;THREE.Color.prototype.setHex=function(h){sh.call(this,h);return this.convertSRGBToLinear()}}
+const bgc=h=>new THREE.Color(h).convertLinearToSRGB();
+const canvas=$('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,1,.1,300);
+(function env(){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#a89f92');gr.addColorStop(.5,'#5d5248');gr.addColorStop(1,'#241d18');g.fillStyle=gr;g.fillRect(0,0,512,256);
+ g.fillStyle='#ffffff';g.fillRect(40,20,90,50);g.fillRect(300,10,60,70);g.fillRect(430,60,50,26);g.fillStyle='#ffdca8';g.fillRect(180,50,70,22);g.fillRect(0,96,26,60);g.fillStyle='#c4dcff';g.fillRect(380,110,80,16);g.fillRect(120,120,40,14);g.fillStyle='#fff';for(let i=0;i<26;i++)g.fillRect((i*83)%512,30+(i*47)%150,5,5);
+ const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;t.encoding=THREE.sRGBEncoding;const p=new THREE.PMREMGenerator(renderer);scene.environment=p.fromEquirectangular(t).texture;t.dispose();p.dispose()})();
+const hemi=new THREE.HemisphereLight(0xfff1dc,0x6a5446,.7);scene.add(hemi);
+const key=new THREE.DirectionalLight(0xfff0d8,.95);key.position.set(4,8,6);scene.add(key);
+const fill=new THREE.DirectionalLight(0xbfd4ff,.2);fill.position.set(-6,3,-4);scene.add(fill);
+const cam={t:V3(0,.3,0),r:6,th:.5,ph:1,gt:V3(0,.3,0),gr:6,gth:.5,gph:1,min:2.2,max:16,k:1};
+function camGo(t,r,th,ph,snap){cam.gt.copy(t);cam.gr=r;if(th!=null)cam.gth=th;if(ph!=null)cam.gph=ph;if(snap){cam.t.copy(t);cam.r=r;cam.th=cam.gth;cam.ph=cam.gph}}
+function camTick(){cam.t.lerp(cam.gt,.12);cam.r=lerp(cam.r,cam.gr,.12);cam.th=lerp(cam.th,cam.gth,.14);cam.ph=lerp(cam.ph,cam.gph,.14);const s=Math.sin(cam.ph),R_=cam.r*cam.k;camera.position.set(cam.t.x+R_*s*Math.sin(cam.th),cam.t.y+R_*Math.cos(cam.ph),cam.t.z+R_*s*Math.cos(cam.th));camera.lookAt(cam.t)}
+function layout(){const W=innerWidth,H=innerHeight;renderer.setSize(W,H,false);camera.aspect=W/H;const p=$('#panel'),ov=$('#overlay').classList.contains('show');let ox=0,oy=0;if(p.style.display!=='none'&&!ov){const r=p.getBoundingClientRect();if(W>=860)ox=r.width/2;else oy=r.height/2}camera.fov=W<H?44:36;cam.k=clamp(.75*H/W,1,1.7);{const cy=W>=860?H/2:(H-oy*2)/2;$('#loupe').style.background=`radial-gradient(circle at ${W>=860?(W-ox*2)/2:W/2}px ${cy}px,transparent 0 118px,rgba(20,14,10,.75) 121px)`}camera.setViewOffset(W,H,ox,oy,W,H);camera.updateProjectionMatrix()}
+addEventListener('resize',layout);
+
+/* ================= 宝石几何 ================= */
+const PAV={round:.86,oval:.84,pear:.8,marquise:.8,emerald:.74,cab:.1},CROWN={round:.32,oval:.32,pear:.3,marquise:.3,emerald:.3,cab:.6},CXO={pear:-.25};
+const EM=(()=>{const hx=1.25,hz=.9,c=.3;return[[hx-c,-hz],[hx,-hz+c],[hx,hz-c],[hx-c,hz],[-hx+c,hz],[-hx,hz-c],[-hx,-hz+c],[-hx+c,-hz]]})();
+function O(cut,s){ // 轮廓：参数 s → [x,z]，单位腰围半径
+ if(cut==='oval')return[1.32*Math.cos(s),.94*Math.sin(s)];
+ if(cut==='cab')return[1.14*Math.cos(s),.98*Math.sin(s)];
+ if(cut==='pear')return[1.3*Math.cos(s),1.12*Math.sin(s)*Math.pow(Math.abs(Math.sin(s/2)),.9)];
+ if(cut==='marquise'){const q=Math.sin(s);return[1.7*Math.cos(s),.8*q*(.5+.5*q*q)]}
+ return[Math.cos(s),Math.sin(s)]}
+function outlinePts(cut,M){
+ if(cut!=='emerald'){const o=[];for(let i=0;i<M;i++)o.push(O(cut,i/M*Math.PI*2));return o}
+ if(M===8)return EM;const seg=[];let per=0;for(let i=0;i<8;i++){const a=EM[i],b=EM[(i+1)%8],l=Math.hypot(b[0]-a[0],b[1]-a[1]);seg.push(l);per+=l}
+ const out=[];for(let k=0;k<M;k++){let d=k/M*per,i=0;while(d>seg[i]){d-=seg[i];i++}const a=EM[i],b=EM[(i+1)%8],t=d/seg[i];out.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t)])}return out}
+function outlineAt(cut,ang){const P=outlinePts(cut,96);let best=P[0],bd=9;for(const p of P){let d=Math.abs(Math.atan2(p[1],p[0])-ang);d=Math.min(d,Math.PI*2-d);if(d<bd){bd=d;best=p}}return best}
+function OL(cut,M,rs,k,y,fn){const cx=CXO[cut]||0;return outlinePts(cut,M).map((p,i)=>{const q=fn?fn(i,p):k;return V3((cx+(p[0]-cx)*q)*rs,y,p[1]*q*rs)})}
+const PRN=['右前爪','左前爪','左后爪','右后爪'],BZN=['右沿','前沿','左沿','后沿'];
+function prongInfo(cut){
+ if(cut==='pear')return{a:[0,1.95,Math.PI,Math.PI*2-1.95].map(s=>O('pear',s)),n:['尖端爪','前侧爪','圆端爪','后侧爪']};
+ if(cut==='emerald')return{a:[.62,Math.PI-.62,Math.PI+.62,-.62].map(a=>outlineAt(cut,a)),n:PRN};
+ return{a:[1,3,5,7].map(k=>O(cut,k*Math.PI/4)),n:PRN}}
+const HDN=['右暗槽','前暗槽','左暗槽','后暗槽'],SETN={prong:'爪镶',bezel:'包镶',hidden:'隐藏式镶嵌'};
+const setNames=d=>d.setting==='bezel'?BZN:d.setting==='hidden'?HDN:prongInfo(d.cut).n;
+const gemCache={};
+function gemTris(cut){if(gemCache[cut])return gemCache[cut];
+ const tris=[],cx=CXO[cut]||0,ch=CROWN[cut],pv=PAV[cut],g=.03;
+ const add=(p,q,r,sn)=>{const n=V3().subVectors(q,p).cross(V3().subVectors(r,p));if(n.length()<1e-7)return;const c=V3().add(p).add(q).add(r).multiplyScalar(1/3);if(n.dot(V3(c.x-cx,c.y+pv*.45,c.z))<0)tris.push([p,r,q,c,sn]);else tris.push([p,q,r,c,sn])};
+ const strip=(A_,B_,sn)=>{const M=A_.length;for(let i=0;i<M;i++){const j=(i+1)%M;add(A_[i],B_[i],A_[j],sn);add(A_[j],B_[i],B_[j],sn)}};
+ if(cut==='emerald'){const T=[[.58,ch],[.74,ch*.66],[.88,ch*.33],[1,g],[1,-g],[.76,-pv*.4],[.5,-pv*.72]],R_=T.map(([k,y])=>EM.map(p=>V3(p[0]*k,y,p[1]*k)));R_.push(EM.map(p=>V3(p[0]*.32,-pv,p[1]*.03)));
+  const top=V3(0,ch,0);for(let i=0;i<8;i++)add(top,R_[0][i],R_[0][(i+1)%8]);for(let j=0;j<R_.length-1;j++)strip(R_[j],R_[j+1])}
+ else if(cut==='cab'){const M=24,P=outlinePts(cut,M),R_=[];for(let k=0;k<6;k++){const a=k/6*Math.PI/2;R_.push(P.map(o=>V3(o[0]*Math.cos(a),ch*Math.sin(a),o[1]*Math.cos(a))))}
+  const top=V3(0,ch,0);for(let i=0;i<M;i++)add(top,R_[5][i],R_[5][(i+1)%M],1);for(let k=0;k<5;k++)strip(R_[k+1],R_[k],1);
+  const B_=P.map(o=>V3(o[0]*.9,-pv,o[1]*.9)),bot=V3(0,-pv,0);strip(R_[0],B_);for(let i=0;i<M;i++)add(bot,B_[i],B_[(i+1)%M])}
+ else{const P=(s,k,y)=>{const o=O(cut,s);return V3(cx+(o[0]-cx)*k,y,o[1]*k)},st=Math.PI/8,T=[],K=[],Gt=[],Gb=[],Q=[];
+  for(let i=0;i<8;i++){T.push(P(2*i*st,.56,ch));K.push(P((2*i+1)*st,.8,ch*.5+g*.5));Q.push(P((2*i+1)*st,.3,-g-(pv-g)*.72))}
+  for(let j=0;j<16;j++){Gt.push(P(j*st,1,g));Gb.push(P(j*st,1,-g))}
+  const top=V3(cx,ch,0),cu=V3(cx,-pv,0);
+  for(let i=0;i<8;i++){const i1=(i+1)%8,im=(i+7)%8,j=2*i,j1=(j+1)%16,j2=(j+2)%16;
+   add(top,T[i],T[i1]);add(T[i],K[i],T[i1]);add(T[i],K[im],Gt[j]);add(T[i],Gt[j],K[i]);add(K[i],Gt[j],Gt[j1]);add(K[i],Gt[j1],Gt[j2]);
+   add(cu,Q[im],Gb[j]);add(cu,Gb[j],Q[i]);add(Q[i],Gb[j],Gb[j1]);add(Q[i],Gb[j1],Gb[j2])}
+  strip(Gt,Gb)}
+ const planes=[],seen={};for(const t of tris){const n=V3().subVectors(t[1],t[0]).cross(V3().subVectors(t[2],t[0])).normalize(),w=n.dot(t[0]),key=[n.x,n.y,n.z,w].map(x=>Math.round(x*150)).join();if(!seen[key]&&planes.length<96){seen[key]=1;planes.push(new THREE.Vector4(n.x,n.y,n.z,w))}}
+ const sect=[];for(let k=0;k<NF;k++)sect.push([]);
+ for(const t of tris){let an=Math.atan2(t[3].z,t[3].x-cx);if(an<0)an+=Math.PI*2;sect[Math.min(NF-1,Math.floor(an/(Math.PI*2/NF)))].push(t)}
+ const hash=(v,k)=>{const s=Math.sin(Math.round(v.x*40)*12.9898+Math.round(v.y*40)*78.233+Math.round(v.z*40)*37.719+k*11.1)*43758.5453;return s-Math.floor(s)};
+ const out=sect.map(ts=>{const base=new Float32Array(ts.length*9),rough=new Float32Array(ts.length*9),smooth=new Float32Array(ts.length*9);let any=false;ts.forEach((t,i)=>{for(let j=0;j<3;j++){const v=t[j],f=1.08+.3*hash(v,1),fy=1.05+.4*hash(v,2);base.set([v.x,v.y,v.z],i*9+j*3);rough.set([v.x*f,v.y*fy+(hash(v,3)-.5)*.14,v.z*f],i*9+j*3);
+   if(t[4]){any=true;const n=V3(v.x/1.3,v.y/(ch*ch)+.02,v.z/.96).normalize();smooth.set([n.x,n.y,n.z],i*9+j*3)}}});return{base,rough,smooth:any?smooth:null,flatN:ts.map(t=>t[4]?0:1)}});
+ out.planes=planes;return gemCache[cut]=out}
+function secGeo(s){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(s.base),3));geo.computeVertexNormals();fixN(geo,s);return geo}
+function fixN(geo,s){if(!s.smooth)return;const n=geo.attributes.normal.array;s.flatN.forEach((fl,i)=>{if(!fl)for(let k=0;k<9;k++)n[i*9+k]=s.smooth[i*9+k]});geo.attributes.normal.needsUpdate=true}
+function gemGeo(cut){const secs=gemTris(cut),pos=[],nor=[];secs.forEach(s=>{const g=secGeo(s);pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);g.dispose()});const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return geo}
+// 宝石专用环境：暗底上的高对比灯箱，才有火彩
+const gemEnv=(()=>{const r=rng(23),fs=[];for(let f=0;f<6;f++){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+ if(f===2){g.fillStyle='#b9b5ae';g.fillRect(0,0,128,128);g.fillStyle='#fff';g.fillRect(14,18,66,50);g.fillRect(88,64,30,46);g.fillStyle='#1a1a1c';g.fillRect(0,88,60,26);g.fillRect(96,8,22,30)}
+ else if(f===3){g.fillStyle='#0a0a0c';g.fillRect(0,0,128,128);g.fillStyle='#3a332c';g.fillRect(30,30,50,50)}
+ else{const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#d6d2ca');gr.addColorStop(.45,'#6a676e');gr.addColorStop(1,'#141418');g.fillStyle=gr;g.fillRect(0,0,128,128);
+  for(let i=0;i<8;i++){g.fillStyle=['#ffffff','#ffffff','#ffe2b0','#cfe2ff','#ffffff','#0c0c10','#ffffff','#0c0c10'][i];g.fillRect(r()*110,r()*90,8+r()*30,12+r()*50)}
+  for(let i=0;i<14;i++){g.fillStyle='#fff';g.fillRect(r()*124,r()*124,3,3)}}
+ fs.push(c)}const t=new THREE.CubeTexture(fs);t.needsUpdate=true;return t})();
+const GEM_V=`varying vec3 vL;varying vec3 vNl;
+void main(){vL=position;vNl=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+// 主石：在刻面组成的凸多面体内部逐次追踪光线（折射→全内反射→出射），带色散和体色吸收
+const GEM_F=`#define MAXP 96
+uniform samplerCube env;uniform vec4 pl[MAXP];uniform int np;uniform vec3 camL;uniform mat3 l2w;uniform vec3 tint;uniform float ior;uniform float dens;uniform float raw;uniform float milk;uniform float fx;
+varying vec3 vL;varying vec3 vNl;
+vec3 E(vec3 d){vec3 c=textureCube(env,normalize(l2w*d)).rgb;return c*c;}
+vec3 Eb(vec3 d){return (E(d+vec3(.16,0.,.05))+E(d-vec3(.16,0.,.05))+E(d+vec3(.05,.12,.16))+E(d-vec3(.05,.12,.16))+E(d))*.2;}
+void main(){
+ vec3 n=normalize(vNl);vec3 v=normalize(vL-camL);
+ float F0=pow((ior-1.)/(ior+1.),2.);float nv=max(dot(-v,n),0.);
+ float f=F0+(1.-F0)*pow(1.-nv,5.);
+ vec3 col=E(reflect(v,n))*f;
+ if(np>0){
+  vec3 d=refract(v,n,1./ior);vec3 p=vL-n*.003;vec3 T=vec3(1.-f);
+  for(int b=0;b<6;b++){
+   float t=1e3;vec3 N=n;
+   for(int i=0;i<MAXP;i++){if(i>=np)break;float dn=dot(d,pl[i].xyz);if(dn>1e-4){float tt=(pl[i].w-dot(p,pl[i].xyz))/dn;if(tt<t&&tt>-.01){t=tt;N=pl[i].xyz;}}}
+   t=clamp(t,0.,4.);p+=d*t;T*=pow(tint,vec3(t*dens));
+   vec3 o=refract(d,-N,ior);
+   if(dot(o,o)>.01){
+    float fo=F0+(1.-F0)*pow(1.-max(dot(o,N),0.),5.);
+    vec3 o1=refract(d,-N,ior-.035);vec3 o2=refract(d,-N,ior+.035);if(dot(o1,o1)<.01)o1=o;if(dot(o2,o2)<.01)o2=o;
+    col+=T*(1.-fo)*vec3(E(o1).r,E(o).g,E(o2).b);T*=fo;
+   }
+   d=reflect(d,N);p-=N*.002;
+  }
+  col+=T*E(d)*.5;col*=1.5;
+ }else{
+  vec3 Ld=normalize(vec3(.35,.8,.3));float sp=pow(max(dot(reflect(v,n),Ld),0.),60.)*1.6+pow(max(dot(reflect(v,n),normalize(vec3(-.5,.7,-.2))),0.),200.);
+  float wrap=.5+.5*dot(n,Ld);
+  col=tint*(.18+.5*wrap*wrap+.2*nv)+Eb(reflect(v,n))*(f*1.4+.04)+vec3(sp);
+  col+=vec3(.15,.4,1.)*pow(max(dot(n,normalize(-v+Ld*.6)),0.),7.)*.9*step(.6,milk);
+  if(fx>.5&&fx<1.5){float bd=exp(-pow((n.x+v.x*.45)*11.,2.));col=col*.75+vec3(1.,.96,.8)*bd*1.5;}
+  if(fx>1.5){vec2 q=vL.xz*4.+vL.y*1.5;float a1=sin(q.x*1.3+sin(q.y*1.7)*1.2);float a2=sin(q.y*1.1+sin(q.x*2.1+1.)*1.3);
+   float hue=.5*a1+.35*a2+nv*1.3+v.x*.8;vec3 rb=.5+.5*cos(6.2832*(hue+vec3(0.,.33,.67)));
+   float mk=smoothstep(-.25,.55,sin(q.x*2.3+a2*2.)*sin(q.y*2.1+a1*2.));col=col*.8+rb*mk*.65*pow(nv,.6);}
+ }
+ if(milk>0.&&np>0){vec3 m=tint*(.5+.25*nv)+E(reflect(v,n))*(.2+.6*pow(1.-nv,3.))+vec3(.2,.45,1.)*pow(nv,5.)*.5*step(.6,milk);col=mix(col,m,milk);}
+ if(raw>0.){float df=max(dot(n,normalize(vec3(.4,.8,.5))),0.);col=mix(col,(tint*.55+.22)*(.3+.7*df),raw);}
+ gl_FragColor=vec4(col,1.);
+ #include <tonemapping_fragment>
+ #include <encodings_fragment>
+}`;
+// 小钻（围镶、密镶）：单次绘制的近似明亮式回光，可实例化
+const MEL_V=`varying vec3 vN;varying vec3 vW;varying vec3 vP1;varying vec3 vP2;
+void main(){mat4 m=modelMatrix;
+#ifdef USE_INSTANCING
+m=modelMatrix*instanceMatrix;
+#endif
+vec4 w=m*vec4(position,1.);vW=w.xyz;vN=normalize((m*vec4(normal,0.)).xyz);
+float a=(floor(atan(normal.z,normal.x)/.7854)+.5)*.7854;
+vP1=normalize((m*vec4(-.656*cos(a),.755,-.656*sin(a),0.)).xyz);vP2=normalize((m*vec4(.656*cos(a),.755,.656*sin(a),0.)).xyz);
+gl_Position=projectionMatrix*viewMatrix*w;}`;
+const MEL_F=`uniform samplerCube env;uniform vec3 tint;varying vec3 vN;varying vec3 vW;varying vec3 vP1;varying vec3 vP2;
+vec3 E(vec3 d){vec3 c=textureCube(env,d).rgb;return c*c;}
+void main(){vec3 n=normalize(vN);vec3 v=normalize(vW-cameraPosition);
+ float f=.17+.83*pow(1.-max(dot(-v,n),0.),5.);
+ vec3 d=refract(v,n,.42);d=reflect(reflect(d,normalize(vP1)),normalize(vP2));
+ vec3 e=vec3(E(d+n*.08).r,E(d).g,E(d-n*.08).b);
+ vec3 col=E(reflect(v,n))*f+(1.-f)*tint*e*1.6;
+ gl_FragColor=vec4(col,1.);
+ #include <tonemapping_fragment>
+ #include <encodings_fragment>
+}`;
+const _inv=new THREE.Matrix4();
+function gemShader(color,cut,o={}){const P=gemTris(cut).planes,arr=[];for(let i=0;i<96;i++)arr.push(i<P.length?P[i]:new THREE.Vector4(0,1,0,9));
+ const tint=new THREE.Color(color),lum=.3*tint.r+.6*tint.g+.1*tint.b;tint.r=Math.max(tint.r,.015);tint.g=Math.max(tint.g,.015);tint.b=Math.max(tint.b,.015);
+ return new THREE.ShaderMaterial({uniforms:{env:{value:gemEnv},pl:{value:arr},np:{value:cut==='cab'?0:P.length},camL:{value:V3()},l2w:{value:new THREE.Matrix3()},tint:{value:tint},ior:{value:o.ior||1.85},dens:{value:o.dens||.42},raw:{value:o.raw||0},milk:{value:o.milk||0},fx:{value:o.fx||0}},vertexShader:GEM_V,fragmentShader:GEM_F})}
+function gemMesh(geo,mat){const m=new THREE.Mesh(geo,mat);m.onBeforeRender=function(r,s,cam,g,material){_inv.copy(this.matrixWorld).invert();material.uniforms.camL.value.copy(cam.position).applyMatrix4(_inv);material.uniforms.l2w.value.setFromMatrix4(this.matrixWorld);material.uniformsNeedUpdate=true};return m}
+function incObj(id,seed){const g=new THREE.Group(),r=rng(seed||7),pts=[];let mat;
+ if(id==='moss'){const br=(p,dir,len,dep)=>{const q=p.clone().addScaledVector(dir,len);pts.push(p,q);if(dep>0)for(let k=0;k<2;k++){const d=dir.clone().applyAxisAngle(V3(0,1,0),(k?1:-1)*(.5+r()*.5)).normalize();d.y+=(r()-.5)*.2;br(q,d,len*.68,dep-1)}};br(V3(-.55,.1,-.1),V3(1,0,.25).normalize(),.38,4);mat=new THREE.LineBasicMaterial({color:0x0c2a16})}
+ else if(id==='aqua'){for(let i=0;i<7;i++){const p=V3((r()-.5)*.9,.05+r()*.12,(r()-.5)*.9);pts.push(p,p.clone().add(V3(.12+r()*.1,-.2-r()*.2,.05)))}mat=new THREE.LineBasicMaterial({color:0xffffff})}
+ else if(id==='rose'){for(let i=0;i<9;i++){const x=-.5+i*.07;pts.push(V3(x,.12,-.6),V3(x+.35,.12,.6))}mat=new THREE.LineBasicMaterial({color:0xb83c6c})}
+ else if(id==='moon'){const m=new THREE.Mesh(new THREE.SphereGeometry(.5,16,10),new THREE.MeshBasicMaterial({color:0x5a8cff,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.set(1,.3,.7);m.position.set(.15,.1,0);g.add(m);return g}
+ else{for(let i=0;i<14;i++){const p=V3((r()-.5)*1.1,.12,(r()-.5)*1.1);pts.push(p,p.clone().add(V3(.03,0,.03)))}mat=new THREE.LineBasicMaterial({color:0xcfe0ff})}
+ const ls=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),mat);ls.material.depthTest=false;ls.material.transparent=true;ls.material.opacity=.75;ls.renderOrder=5;g.add(ls);return g}
+function setSector(sec,p){const pos=sec.geo.attributes.position.array,e=sm(p);for(let i=0;i<pos.length;i++)pos[i]=lerp(sec.rough[i],sec.base[i],e);sec.geo.attributes.position.needsUpdate=true;sec.geo.computeVertexNormals();if(e>=1)fixN(sec.geo,sec);sec.mat.uniforms.raw.value=1-e}
+const milkOf=(R_,cut)=>Math.max(R_.milk||0,cut==='cab'?.3:0);
+function buildGem(d,o={}){const g=new THREE.Group(),R_=o.def||ROUGHS[d.rough],secs=gemTris(d.cut),list=[],mo={milk:milkOf(R_,d.cut),ior:R_.ior,dens:R_.dens,fx:d.cut==='cab'?R_.fx:0};
+ if(o.ghost){const m=new THREE.Mesh(gemGeo(d.cut),new THREE.MeshBasicMaterial({color:R_.color,transparent:true,opacity:.36,depthWrite:false}));m.userData.pick=o.pick;m.renderOrder=2;g.add(m);g.userData.sectors=[];return g}
+ let mat=gemShader(R_.color,d.cut,mo);
+ secs.forEach((s,k)=>{const geo=secGeo(s);if(o.cutting)mat=gemShader(R_.color,d.cut,mo);
+  const f=gemMesh(geo,mat);f.userData.pick=o.pick;f.rotation.y=-((d.cutErr&&d.cutErr[k])||0)*Math.PI/180*.4;g.add(f);
+  const sec={geo,base:s.base,rough:s.rough,smooth:s.smooth,flatN:s.flatN,mat};list.push(sec);if(o.cutting)setSector(sec,d.cutProg[k]||0)});
+ if(d.keepInc&&d.cut!=='cab'){const inc=incObj(d.rough,3);inc.scale.setScalar(.6);inc.position.y=CROWN[d.cut]+.01;g.add(inc)}
+ g.userData.sectors=list;return g}
+
+/* ================= 戒指 ================= */
+const RR=1,TH=.06;
+const bw=(d,t)=>{const c=(1+Math.cos(t))/2;return d.bandW*lerp(1,d.bandW<.28?.66:1,sm((c-.5)/.5))};
+const waveZ=(d,t)=>{if(d.band!=='wave')return 0;t=((t+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;const a=Math.abs(t);return .55*d.bandW*Math.sin(t*2.6)*sm(a/.4)*(1-sm((a-.85)/.6))};
+function metalLook(m,t,col){const hot=t<1?Math.max(0,1-Math.abs(t-.5)/.38):0;m.color.setHex(0x2f9186).lerp(col,sm(t*1.5));m.metalness=clamp(t*1.6,0,1);m.roughness=lerp(.62,m.userData.r,t);m.emissive.setRGB(1,.32,.04).multiplyScalar(hot*1.3)}
+function loft(rings,mat){const M=rings[0].length,pos=[],idx=[];rings.forEach(r=>r.forEach(p=>pos.push(p.x,p.y,p.z)));for(let j=0;j<rings.length-1;j++)for(let i=0;i<M;i++){const a=j*M+i,b=j*M+(i+1)%M,c=a+M,e=b+M;idx.push(a,c,b,b,c,e)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return new THREE.Mesh(g,mat)}
+function cyl(a,b,r1,r2,mat,seg=8){const dir=V3().subVectors(b,a),len=dir.length(),m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,len,seg),mat);m.position.copy(a).addScaledVector(dir,.5);m.quaternion.setFromUnitVectors(V3(0,1,0),dir.normalize());return m}
+const MOTIF={petal:{n:'花瓣托',c:420},fish:{n:'游鱼',c:460},butterfly:{n:'蝴蝶',c:560},dragonfly:{n:'蜻蜓',c:520}};
+function motifLobes(d,rs){const m=d.motif,R_=Math.PI/180,L=[],two=(a,l,w,o)=>{L.push(Object.assign({a:a*R_,L:l*rs,W:w*rs},o));L.push(Object.assign({a:-a*R_,L:l*rs,W:w*rs},o))};
+ if(m==='petal')for(let k=0;k<6;k++)L.push({a:k*60*R_+.52,L:1.75*rs,W:1.1*rs,lift:.42,fat:.25,drop:.16});
+ if(m==='butterfly'){two(60,2.9,1.9,{lift:.2,fat:.75});two(128,2.1,1.6,{lift:.14,fat:.6})}
+ if(m==='dragonfly'){two(76,3.6,.95,{lift:.18,fat:.35});two(106,3.2,.85,{lift:.12,fat:.35})}
+ if(m==='fish'){two(24,2.3,1.15,{lift:.16,fat:.8});two(100,1.1,.6,{lift:.1,fat:.3})}
+ return L}
+function lobePts(lb,M){const o=[];for(let i=0;i<M;i++){const t=i/M*Math.PI*2,u=(1-Math.cos(t))/2;o.push([lb.L*u,lb.W/2*Math.sin(t)*lerp(1,.4+1.2*u,lb.fat||0)])}return o}
+function inPoly(P,x,z){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c}return c}
+function tightT(d,i){return d.tight[i]>0?.45+.55*d.tight[i]:0}
+function offsetRing(cut,rs,off,n){const cx=CXO[cut]||0,P=outlinePts(cut,120).map(p=>[p[0]*rs,p[1]*rs]),L=[0];for(let i=0;i<120;i++){const a=P[i],b=P[(i+1)%120];L.push(L[i]+Math.hypot(b[0]-a[0],b[1]-a[1]))}const per=L[120];if(!n)return{per};const out=[];
+ for(let k=0;k<n;k++){const t=(k+.5)/n*per;let i=0;while(L[i+1]<t)i++;const a=P[i],b=P[(i+1)%120],f=(t-L[i])/(L[i+1]-L[i]||1);let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;out.push([lerp(a[0],b[0],f)+tz*off,lerp(a[1],b[1],f)-tx*off])}return{out,per}}
+const _q=new THREE.Quaternion(),_up=V3(0,1,0);
+const stoneM=(p,n,r)=>new THREE.Matrix4().compose(p,_q.setFromUnitVectors(_up,n).clone(),V3(r,r,r));
+function melee(parent,list){if(!list.length)return;const im=new THREE.InstancedMesh(gemGeo('round'),new THREE.ShaderMaterial({uniforms:{env:{value:gemEnv},tint:{value:new THREE.Color(0xffffff)}},vertexShader:MEL_V,fragmentShader:MEL_F}),list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.frustumCulled=false;parent.add(im)}
+function buildRing(d,o={}){
+ const ring=new THREE.Group(),metals=[],col=new THREE.Color(METALS[d.metal].color),cast=d.cast?1:0;
+ const mm=(r)=>{const m=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,envMapIntensity:1.7});m.userData.r=r;metalLook(m,cast,col);metals.push(m);return m};
+ // 戒圈 12 段
+ const segs=[],NA=8,NC=14;
+ for(let k=0;k<12;k++){const pos=[],nor=[],idx=[];for(let i=0;i<=NA;i++){const t=(k+i/NA)*Math.PI/6,w=bw(d,t)/2,wz=waveZ(d,t),sx=Math.sin(t),cx=Math.cos(t);for(let j=0;j<NC;j++){const f=j/NC*Math.PI*2,rad=RR+TH*Math.cos(f),z=w*Math.sin(f)+wz;pos.push(rad*sx,rad*cx,z);let nr=Math.cos(f)/TH,nz=Math.sin(f)/w;const l=Math.hypot(nr,nz);nr/=l;nz/=l;nor.push(nr*sx,nr*cx,nz)}}
+  for(let i=0;i<NA;i++)for(let j=0;j<NC;j++){const a=i*NC+j,b=i*NC+(j+1)%NC,c=a+NC,e=b+NC;idx.push(a,b,c,b,e,c)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setIndex(idx);
+  const m=new THREE.Mesh(g,mm(lerp(.62,.12,d.polish[k])));m.userData.seg=k;ring.add(m);segs.push(m)}
+ // 主石座
+ const cut=d.cut,rs=.26*d.size,pav=PAV[cut]*rs,chh=CROWN[cut]*rs,yg=RR+TH+pav+.025+.14*d.height,halo=d.halo||0;
+ const G=new THREE.Group();G.rotation.z=-d.mu;G.position.z=d.mv+waveZ(d,d.mu);ring.add(G);
+ const hr=new THREE.Group();hr.rotation.y=d.rot;G.add(hr);
+ const hm=mm(.13);let gap=.014;
+ const quad=p=>{let a=Math.atan2(p[1],p[0])+Math.PI/4;if(a<0)a+=Math.PI*2;return Math.floor(a/(Math.PI/2))%4};
+ let gk=.7,gy=yg-pav*.5;
+ if(d.setting==='bezel'){const rim=.1*rs+.015;gap=rs*.11+.012;gk=1.05;gy=yg-.115;
+  const rimS=(i,p)=>lerp(1.06,.88,tightT(d,quad(p)));
+  hr.add(loft([OL(cut,48,rs,.38,RR+TH-.03),OL(cut,48,rs,1.03,yg-.2),OL(cut,48,rs,1.045,yg-.06),OL(cut,48,rs,1.085,yg+rim),OL(cut,48,rs,0,yg+rim+.004,rimS),OL(cut,48,rs,0,yg+.02,(i,p)=>rimS(i,p)+.02)],hm));
+ }else if(d.setting==='hidden'){gk=.975;gy=yg-.075; // 隐藏式：金属全部藏在腰棱下面，从正面只看到宝石
+  const seat=(i,p)=>lerp(1.12,.995,tightT(d,quad(p)));
+  hr.add(loft([OL(cut,48,rs,.26,RR+TH-.03),OL(cut,48,rs,.58,yg-pav*.62),OL(cut,48,rs,.95,yg-.1),OL(cut,48,rs,0,yg-.035,seat),OL(cut,48,rs,.86,yg-.035),OL(cut,48,rs,.8,yg-.09)],hm));
+ }else{
+  const pi=prongInfo(cut),cx=(CXO[cut]||0)*rs,pr=.017+.012*rs;
+  pi.a.forEach((p,i)=>{const t=tightT(d,i),px=p[0]*rs,pz=p[1]*rs,P_=(k,y)=>V3(cx+(px-cx)*k,y,pz*k),k3=lerp(1.14,.84,t);
+   const curve=new THREE.CatmullRomCurve3([P_(.22,RR+TH*.3),P_(.8,yg-pav*.6),P_(1.04,yg-.03),P_(1.06,yg+chh*.4),P_(k3,yg+chh*lerp(1.05,.74,t))]);
+   hr.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,pr,7,false),hm));
+   const tip=new THREE.Mesh(new THREE.SphereGeometry(pr*1.3,10,8),hm);tip.position.copy(curve.getPoint(1));tip.scale.y=.7;hr.add(tip)});
+  const yr=yg-pav*.5,rh=d.gp?.04:.018;hr.add(loft([OL(cut,40,rs,.6,yr-rh),OL(cut,40,rs,.69,yr-rh),OL(cut,40,rs,.69,yr+rh),OL(cut,40,rs,.6,yr+rh),OL(cut,40,rs,.6,yr-rh)],hm));
+  hr.add(loft([OL(cut,24,rs,.16,RR+TH-.03),OL(cut,24,rs,.3,RR+TH+.03),OL(cut,24,rs,.2,RR+TH+.05)],hm))}
+ // 造型：密镶的翅膀 / 花瓣 / 鳍，从腰棱下伸出来
+ if(d.motif&&MOTIF[d.motif]){const rm=Math.min(rs,.34);motifLobes(d,rm).forEach(lb=>{const pg=new THREE.Group(),tg=new THREE.Group();pg.rotation.y=-lb.a;pg.position.set(Math.cos(lb.a)*rs*.92,yg-(lb.drop||.07),Math.sin(lb.a)*rs*.92);tg.rotation.z=lb.lift;pg.add(tg);hr.add(pg);
+   const P=lobePts(lb,36),geo=new THREE.ExtrudeGeometry(new THREE.Shape(P.map(q=>new THREE.Vector2(q[0],q[1]))),{depth:.024,bevelEnabled:false});geo.rotateX(Math.PI/2);tg.add(new THREE.Mesh(geo,hm));
+   const r=clamp(lb.W*.085,.02,.034),m_=r*1.25,st=[];let row=0;for(let z=-lb.W/2;z<=lb.W/2;z+=r*1.9,row++)for(let x=(row%2)*r*1.08;x<=lb.L;x+=r*2.16){let ok=inPoly(P,x,z);for(let k=0;ok&&k<6;k++)ok=inPoly(P,x+Math.cos(k*1.047)*m_,z+Math.sin(k*1.047)*m_);if(ok)st.push(stoneM(V3(x,.004,z),_up,r))}
+   melee(tg,st)});
+  if(d.motif==='butterfly')for(const e of[1,-1])hr.add(cyl(V3(rs*.9,yg-.03,e*rs*.15),V3(rs*1.2+rm*1.3,yg+.12,e*rm*.9),.012,.008,hm,5));
+  if(d.motif==='dragonfly'){const tl=[];for(let i=0;i<6;i++){const th=d.mu-(Math.asin(Math.min(.8,rs*1.1+.06))+i*.085),pr=.046-i*.005;tl.push(stoneM(V3((RR+TH)*Math.sin(th),(RR+TH)*Math.cos(th),waveZ(d,th)),V3(Math.sin(th),Math.cos(th),0),pr))}melee(ring,tl)}}
+ // 戒托碎钻（暗光环）：一圈小钻朝外镶在腰棱下面的托壁上
+ if(d.gp){const hrad=.03,per=offsetRing(cut,rs*gk,0).per,n=Math.max(8,Math.floor(per/(hrad*2.12))),A_=offsetRing(cut,rs*gk,0,n).out,B_=offsetRing(cut,rs*gk,.01,n).out,list=[];
+  A_.forEach((p,i)=>{const q=B_[i],nx=(q[0]-p[0])/.01,nz=(q[1]-p[1])/.01;list.push(stoneM(V3(p[0],gy,p[1]),V3(nx,.22,nz).normalize(),hrad))});melee(hr,list)}
+ // 围镶
+ if(halo){const list=[],beads=[];let off=gap;for(let h=0;h<halo;h++){const hrad=h?.036:.042,per=offsetRing(cut,rs,0).per+Math.PI*2*(off+hrad),n=Math.max(8,Math.floor(per/(hrad*2.08))),R_=offsetRing(cut,rs,off+hrad,n),y=yg-.012-h*.03;
+   R_.out.forEach((p,i)=>{list.push(stoneM(V3(p[0],y,p[1]),_up,hrad));const q=R_.out[(i+1)%n];beads.push(V3((p[0]+q[0])/2,y+.012,(p[1]+q[1])/2))});
+   const A_=offsetRing(cut,rs,off-.004,64).out,B_=offsetRing(cut,rs,off+hrad*2+.006,64).out,T=(P,yy)=>P.map(p=>V3(p[0],yy,p[1]));
+   hr.add(loft([T(A_,y-.06),T(A_,y-.008),T(B_,y-.008),T(B_,y-.03),T(A_,y-.06)],hm));off+=hrad*2+.01}
+  melee(hr,list);const bm=new THREE.InstancedMesh(new THREE.SphereGeometry(.011,6,5),hm,beads.length);beads.forEach((p,i)=>bm.setMatrixAt(i,new THREE.Matrix4().makeTranslation(p.x,p.y,p.z)));hr.add(bm)}
+ // 主石
+ const gem=buildGem(d,{ghost:!d.cutDone&&!o.final,pick:{type:'main'}});gem.scale.setScalar(rs);gem.position.y=yg;if(d.seated&&d.tilt)gem.rotation.z=d.tilt;hr.add(gem);
+ if(o.hover&&d.cutDone&&!d.seated)gem.position.y=yg+.75;
+ ring.userData={segs,metals,gem,yg,rs,col};
+ // 戒臂密镶
+ if(d.pave){const list=[],beads=[],a0=Math.asin(Math.min(.85,rs*1.3+.1+halo*.09));
+  for(const sg of[1,-1])for(let t=a0;t<1.32;){const th=d.mu+sg*t,w=bw(d,th),rows=Math.max(1,Math.round(w/.11)),pr=Math.min(.046,w/rows*.4),sx=Math.sin(th),cx=Math.cos(th),wz=waveZ(d,th);
+   for(let r=0;r<rows;r++){const z0=rows===1?0:(r/(rows-1)-.5)*w*.56,f=Math.asin(clamp(z0/(w/2),-1,1)),rad=RR+TH*Math.cos(f);let nr=Math.cos(f)/TH,nz=Math.sin(f)/(w/2);const l=Math.hypot(nr,nz);nr/=l;nz/=l;
+    list.push(stoneM(V3(rad*sx,rad*cx,z0+wz),V3(nr*sx,nr*cx,nz),pr));
+    const tb=th+sg*pr*1.05,rb=RR+TH+.004;for(const e of[-1,1])beads.push(V3(rb*Math.sin(tb),rb*Math.cos(tb),z0+wz+e*pr*.92))}
+   t+=pr*2.1}
+  melee(ring,list);const bm=new THREE.InstancedMesh(new THREE.SphereGeometry(.01,6,5),hm,beads.length);beads.forEach((p,i)=>bm.setMatrixAt(i,new THREE.Matrix4().makeTranslation(p.x,p.y,p.z)));bm.frustumCulled=false;ring.add(bm)}
+ // 配石
+ d.accents.forEach((a,i)=>{const pearl=a.g==='pearl',sh=pearl?'round':(a.sh||'round'),r=.055*a.s,t=a.u,wz=waveZ(d,t),hw=bw(d,t)/2,ag=new THREE.Group(),am=mm(.15),def=ACC[a.g]||ACC.clear;
+  ag.rotation.z=-t;ag.position.z=a.v;ring.add(ag);
+  const q=Math.hypot(a.u-d.mu,a.v-d.mv),near=Math.abs(a.v-wz)>hw*.95?sm((rs+.34-q)/.12):0,lift=Math.max(0,(yg-.07-(RR+TH+r*.5))*near),y1=RR+TH+r*.5+lift,sx=Math.sin(t),cx=Math.cos(t);
+  if(near>.05){const rb=lerp(RR+TH+.01,yg-pav*.4,near),rc=y1-r*.4,k=Math.min(.9,rs*.85/Math.max(q,.01)),ub=d.mu+(a.u-d.mu)*k,vb=d.mv+(a.v-d.mv)*k;ring.add(cyl(V3(rb*Math.sin(ub),rb*Math.cos(ub),vb),V3(rc*sx,rc*cx,a.v),.02,.014,am,6))}
+  else if(Math.abs(a.v-wz)>hw*.95){const tb=t-Math.sign(t-d.mu||1)*Math.min(.22,Math.abs(a.v)*.6),zb=waveZ(d,tb)+Math.sign(a.v-wz)*bw(d,tb)*.3,rb=RR+TH*.4,rc=RR+TH+r*.2;ring.add(cyl(V3(rb*Math.sin(tb),rb*Math.cos(tb),zb),V3(rc*sx,rc*cx,a.v),.018,.013,am,6))}
+  const ar=new THREE.Group();ar.rotation.y=sh==='round'?0:-Math.atan2(a.v-d.mv,a.u-d.mu);ag.add(ar);
+  if(pearl){ar.add(loft([OL(sh,20,r,.4,y1-r*.55),OL(sh,20,r,.75,y1-.1*r),OL(sh,20,r,.6,y1)],am));const st=new THREE.Mesh(new THREE.SphereGeometry(r*1.05,20,14),new THREE.MeshPhysicalMaterial({color:def.color,roughness:.2,metalness:0,clearcoat:1,clearcoatRoughness:.12,envMapIntensity:1.3}));st.position.y=y1+r*.85;ar.add(st)}
+  else{ar.add(loft([OL(sh,24,r,.45,y1-r*.6),OL(sh,24,r,1.08,y1-.3*r),OL(sh,24,r,1.11,y1+.1*r),OL(sh,24,r,1.0,y1+.1*r),OL(sh,24,r,1.0,y1-.05*r)],am));
+   const st=buildGem({cut:sh,cutErr:[],keepInc:false},{def:{color:def.color,ior:a.g==='clear'?2.3:1.9}});st.scale.setScalar(r);st.position.y=y1;ar.add(st)}
+  const pk=new THREE.Mesh(new THREE.SphereGeometry(Math.max(r*2.1,.13),8,6),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));pk.position.y=y1+r*.4;pk.userData.pick={type:'accent',i};ag.add(pk);
+  if(o.sel&&o.sel.type==='accent'&&o.sel.i===i)ag.add(selRing(r*2.2,y1+r*.3))});
+ if(o.sel&&o.sel.type==='main')hr.add(selRing(rs*1.7+halo*.09,yg));
+ return ring}
+function selRing(r,y){const m=new THREE.Mesh(new THREE.TorusGeometry(r,.012,6,40),new THREE.MeshBasicMaterial({color:0xffc94d}));m.rotation.x=Math.PI/2;m.position.y=y;return m}
+function dispose(o){o.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose()})}
+
+/* ================= 场景：工坊 ================= */
+const bench=new THREE.Group(),showG=new THREE.Group();scene.add(bench,showG);
+const ringHolder=new THREE.Group(),roughRig=new THREE.Group(),cutRig=new THREE.Group(),hand=new THREE.Group(),props=new THREE.Group();bench.add(ringHolder,roughRig,cutRig,hand,props);
+(function buildBench(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#6b4a30';g.fillRect(0,0,256,256);const r=rng(5);for(let i=0;i<90;i++){g.strokeStyle=`rgba(${40+r()*40|0},${22+r()*20|0},10,${.15+r()*.3})`;g.lineWidth=1+r()*2;g.beginPath();const y=r()*256;g.moveTo(0,y);g.bezierCurveTo(80,y+r()*10-5,170,y+r()*10-5,256,y);g.stroke()}
+ const tx=new THREE.CanvasTexture(c);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(4,3);tx.encoding=THREE.sRGBEncoding;
+ const table=new THREE.Mesh(new THREE.PlaneGeometry(60,40),new THREE.MeshStandardMaterial({map:tx,roughness:.75,metalness:0,envMapIntensity:.4}));table.rotation.x=-Math.PI/2;table.position.y=-1.3;props.add(table);
+ const wall=new THREE.Mesh(new THREE.CylinderGeometry(30,30,40,40,1,true),new THREE.MeshStandardMaterial({color:0x6b5646,roughness:1,side:THREE.BackSide,envMapIntensity:.2}));wall.position.y=10;props.add(wall);table.geometry.dispose();table.geometry=new THREE.CircleGeometry(30,48);tx.repeat.set(7,7);
+ const pad=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.7,.2,48),new THREE.MeshStandardMaterial({color:0x24382c,roughness:.9,envMapIntensity:.2}));pad.position.y=-1.19;props.add(pad);props.userData.pad=pad;
+ const steel=new THREE.MeshStandardMaterial({color:0x9a9a9a,metalness:1,roughness:.35}),wood=new THREE.MeshStandardMaterial({color:0x8a5a34,roughness:.7});
+ const f=cyl(V3(-5.5,-1.18,-2.5),V3(-3.4,-1.18,-4.2),.07,.02,steel);const fh=cyl(V3(-6.6,-1.15,-1.6),V3(-5.5,-1.15,-2.5),.14,.12,wood);props.add(f,fh);
+ const lp=new THREE.Mesh(new THREE.TorusGeometry(.8,.09,8,32),steel);lp.rotation.x=Math.PI/2;lp.position.set(4.6,-1.2,-3);const lh=cyl(V3(5.3,-1.2,-2.5),V3(6.6,-1.2,-1.6),.1,.09,wood);props.add(lp,lh);
+ const tray=new THREE.Mesh(new THREE.BoxGeometry(9,.16,3),new THREE.MeshStandardMaterial({color:0x3a2a20,roughness:.85}));tray.position.set(0,-1.1,0);roughRig.add(tray);
+ // 手模
+ const skin=new THREE.MeshStandardMaterial({color:0xcbbfb2,roughness:.75,metalness:0,envMapIntensity:.35}),fr=RR-TH-.015;
+ const finger=(x,z0,z1,r,y=0)=>{const c1=cyl(V3(x,y,z0),V3(x,y,z1),r,r*.9,skin,20);const tip=new THREE.Mesh(new THREE.SphereGeometry(r*.9,16,10),skin);tip.position.set(x,y,z1);hand.add(c1,tip)};
+ finger(0,-2.6,4.2,fr);finger(1.95,-2.6,4.9,fr*1.04,.05);finger(3.9,-2.7,4.3,fr*1.02,0);finger(-1.9,-2.8,2.9,fr*.88,-.1);
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),skin);palm.scale.set(4.2,1.05,3.3);palm.position.set(1,-.1,-5);hand.add(palm);
+ hand.add(cyl(V3(5,-.4,-5),V3(6.9,-.2,-1.2),fr*1.15,fr*.95,skin,20));const tt=new THREE.Mesh(new THREE.SphereGeometry(fr*.95,16,10),skin);tt.position.set(6.9,-.2,-1.2);hand.add(tt);
+ // 切割台
+ const dop=cyl(V3(0,-2.6,0),V3(0,-.5,0),.16,.12,wood,12);cutRig.add(dop);
+ const wheel=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,.3,40),new THREE.MeshStandardMaterial({color:0x777f86,metalness:.9,roughness:.55}));wheel.rotation.x=Math.PI/2;wheel.position.set(3.28,-.2,0);cutRig.add(wheel);cutRig.userData.wheel=wheel;
+ const mk=new THREE.Mesh(new THREE.BoxGeometry(1.5,.03,.05),new THREE.MeshBasicMaterial({color:0xff5a3c}));mk.position.set(2.3,.62,0);cutRig.add(mk);
+ const sp=new THREE.PointLight(0xffb060,0,5);sp.position.set(1.6,.2,0);cutRig.add(sp);cutRig.userData.spark=sp;
+ const lamp=new THREE.PointLight(0xffc98a,.7,30);lamp.position.set(-3,6,4);bench.add(lamp)})();
+let ring=null,sel=null,cutGem=null,roughMeshes=[];
+function refreshRing(){if(ring){ringHolder.remove(ring);dispose(ring)}if(!D){ring=null;return}ring=buildRing(D,{sel:mode==='work'&&D.step===0?sel:null,hover:mode==='work'&&D.step===4});ringHolder.add(ring)}
+function buildRough(){roughMeshes.forEach(m=>{roughRig.remove(m);dispose(m)});roughMeshes=[];const ids=S.unlocked.roughs;ids.forEach((id,i)=>{const R_=ROUGHS[id],geo=new THREE.IcosahedronGeometry(.8,2),p=geo.attributes.position,r=rng(i*31+9),hs={};for(let k=0;k<p.count;k++){const key=[p.getX(k),p.getY(k),p.getZ(k)].map(v=>v.toFixed(2)).join();if(!(key in hs))hs[key]=.82+r()*.4;const f=hs[key];p.setXYZ(k,p.getX(k)*f*1.1,p.getY(k)*f*.85,p.getZ(k)*f)}geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,new THREE.MeshPhysicalMaterial({color:R_.color,roughness:.42,transparent:true,opacity:Math.min(.93,R_.op+.06),flatShading:true,envMapIntensity:.55,depthWrite:false}));const g=new THREE.Group();g.add(m);m.renderOrder=2;const inc=incObj(id,3);inc.scale.setScalar(.62);g.add(inc);g.position.set((i-(ids.length-1)/2)*2.3,-.25,0);g.userData.rough=id;m.userData.rough=id;roughRig.add(g);roughMeshes.push(g)})}
+let cutAng=0,cutDev=0,grinding=false,guide=null;
+function buildCut(){if(cutGem){cutRig.remove(cutGem);dispose(cutGem)}cutGem=buildGem(D,{cutting:true});cutGem.scale.setScalar(1.25);cutRig.add(cutGem);guide=new THREE.Mesh(new THREE.BoxGeometry(1.5,.02,.04),new THREE.MeshBasicMaterial({color:0xffd24d}));cutGem.add(guide);placeGuide()}
+const curFacet=()=>D.cutProg.findIndex(p=>p<1);
+function placeGuide(){const k=curFacet();if(!guide)return;guide.visible=k>=0;if(k<0)return;const a=(k+.5)*Math.PI*2/NF;guide.position.set(Math.cos(a)*.8,.5,Math.sin(a)*.8);guide.rotation.y=-a}
+
+/* ================= 场景：展会 ================= */
+let show=null;
+function buildShow(entry){while(showG.children.length){const c=showG.children[0];showG.remove(c);dispose(c)}
+ const T=THEMES[entry.themeId],works=[Object.assign(clone(entry.design),{by:'你',me:true})].concat(T.npcs.map(npcDesign)),peds=[];
+ const floor=new THREE.Mesh(new THREE.CircleGeometry(16,64),new THREE.MeshStandardMaterial({color:T.floor,roughness:.35,metalness:.3,envMapIntensity:.5}));floor.rotation.x=-Math.PI/2;showG.add(floor);
+ works.forEach((w,i)=>{const an=Math.PI/4+i*Math.PI/2,px=Math.sin(an)*3.3,pz=Math.cos(an)*3.3,g=new THREE.Group();g.position.set(px,0,pz);showG.add(g);
+  const ped=new THREE.Mesh(new THREE.CylinderGeometry(.95,1.05,2.2,40),new THREE.MeshStandardMaterial({color:T.ped,roughness:.8,envMapIntensity:.3}));ped.position.y=1.1;ped.userData.idx=i;g.add(ped);
+  const glow=new THREE.Mesh(new THREE.TorusGeometry(.95,.03,6,48),new THREE.MeshBasicMaterial({color:T.light,transparent:true,opacity:0}));glow.rotation.x=Math.PI/2;glow.position.y=2.21;g.add(glow);
+  const stand=new THREE.Mesh(new THREE.CylinderGeometry(.16,.3,.28,20),new THREE.MeshStandardMaterial({color:0x1b1b1b,roughness:.5}));stand.position.y=2.34;g.add(stand);
+  const r=buildRing(w,{final:true});r.scale.setScalar(.6);const rg=new THREE.Group();rg.add(r);rg.position.y=2.48+.6*1.08;rg.rotation.y=an+[0,.65,Math.PI/2][w.angle==null?1:w.angle];g.add(rg);
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(1.5,7,28,1,true),new THREE.MeshBasicMaterial({color:T.light,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));cone.position.y=2.3+3.5;g.add(cone);
+  const spot=new THREE.SpotLight(T.light,0,14,.36,.6);spot.position.set(px*1.05,9,pz*1.05);spot.target=rg;showG.add(spot);
+  peds.push({g,ped,rg,glow,cone,spot,lit:0,goal:0,pos:V3(px,2.48+.65,pz),an,w})});
+ // 主题布置
+ const r=rng(entry.themeId==='rain'?3:8);if(entry.themeId==='sins')scene.fog=null;
+ if(entry.themeId==='rain'){const dm=new THREE.MeshPhysicalMaterial({color:0xe6f6f2,roughness:.02,transparent:true,opacity:.5,envMapIntensity:3,depthWrite:false});for(let i=0;i<46;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.06+r()*.12,12,8),dm);s.scale.y=1.35;const a=r()*6.28,d=1+r()*9;s.position.set(Math.sin(a)*d,3+r()*6,Math.cos(a)*d);showG.add(s)}
+  const lm=new THREE.MeshStandardMaterial({color:0x3f7a4c,roughness:.6,side:THREE.DoubleSide});for(let i=0;i<22;i++){const l=new THREE.Mesh(new THREE.SphereGeometry(.7,8,6),lm);l.scale.set(.5,.06,1.1+r());const a=r()*6.28,d=6+r()*5;l.position.set(Math.sin(a)*d,.3+r()*1.2,Math.cos(a)*d);l.rotation.set(r()-.5,a,r()*.6);showG.add(l)}
+  const moss=new THREE.Mesh(new THREE.TorusGeometry(5.6,.5,8,48),new THREE.MeshStandardMaterial({color:0x35603f,roughness:1}));moss.rotation.x=Math.PI/2;moss.scale.z=.5;showG.add(moss)}
+ else if(entry.themeId==='sins'){[0xb04ad6,0xe0b23c,0xe8457a,0x2fae5c,0xff7a1a,0xd0122e,0x4f79c8].forEach((c,i)=>{const a=i/7*6.283,l=new THREE.Mesh(new THREE.SphereGeometry(.42,20,14),new THREE.MeshBasicMaterial({color:c}));l.position.set(Math.sin(a)*8.5,6.5+Math.sin(i*2.1)*1.2,Math.cos(a)*8.5);showG.add(l);const h=new THREE.Mesh(new THREE.SphereGeometry(.9,16,12),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.16,depthWrite:false}));h.position.copy(l.position);showG.add(h);showG.add(cyl(V3(l.position.x,l.position.y+.4,l.position.z),V3(l.position.x,16,l.position.z),.012,.012,new THREE.MeshBasicMaterial({color:0x3a2a2e}),4))});
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(6.2,.06,6,80),new THREE.MeshStandardMaterial({color:0x8a1f2b,roughness:.3,metalness:.8}));rim.rotation.x=Math.PI/2;rim.position.y=.03;showG.add(rim)}
+ else{const moon=new THREE.Mesh(new THREE.SphereGeometry(3,32,20),new THREE.MeshBasicMaterial({color:0xf2f5ff}));moon.position.set(-6,11,-22);showG.add(moon);const halo=new THREE.Mesh(new THREE.SphereGeometry(4.2,32,20),new THREE.MeshBasicMaterial({color:0x8fb0ff,transparent:true,opacity:.14,depthWrite:false}));halo.position.copy(moon.position);showG.add(halo);
+  const wm=new THREE.MeshStandardMaterial({color:0x9fc0ff,roughness:.2,metalness:.6,transparent:true,opacity:.5});for(let i=0;i<7;i++){const w=new THREE.Mesh(new THREE.TorusGeometry(5.5+i*1.5,.03,4,90),wm);w.rotation.x=Math.PI/2;w.position.y=.02;showG.add(w)}
+  const sm_=new THREE.MeshBasicMaterial({color:0xffffff});for(let i=0;i<70;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.04+r()*.04,6,4),sm_);const a=r()*6.28;s.position.set(Math.sin(a)*(18+r()*8),4+r()*16,Math.cos(a)*(18+r()*8)-4);showG.add(s)}}
+ return{entry,T,works,peds,focus:0,phase:'tour',ji:0,spin:0}}
+
+/* ================= 评审（可解释规则） ================= */
+const mmOf=d=>(.52*d.size*9.2);
+function feat(d){const R_=ROUGHS[d.rough],rs=.26*d.size,n=d.accents.length,ac=d.accents,f={d,R:R_,hue:R_.hue,gem:R_.name,cut:CUTS[d.cut],n,rs,stoneMM:+(mmOf(d)).toFixed(1),bandMM:+(d.bandW*9.2).toFixed(1),slim:d.bandW<=.19,small:d.size<=1.05,big:d.size>=1.6,haloRing:d.halo||0,pave:!!d.pave,bezel:d.setting==='bezel',metal:METALS[d.metal].name,warm:!!METALS[d.metal].warm};
+ f.kinds=[...new Set(ac.map(a=>a.g))];f.pearls=ac.filter(a=>a.g==='pearl').length;
+ let un=0;ac.forEach(a=>{if(!ac.some(b=>b!==a&&Math.abs(b.u+a.u)<.07&&Math.abs(b.v-a.v)<.07&&Math.abs(b.s-a.s)<.2)&&Math.abs(a.u)>.05)un++});
+ const tilted=d.cut!=='round'&&Math.abs(Math.sin(2*d.rot))>.3;
+ f.offMain=Math.abs(d.mu)>.07||Math.abs(d.mv)>.05;f.asym=(n>0&&un/n>.34)||f.offMain||tilted;f.tilted=tilted;
+ f.cx=n?ac.reduce((s,a)=>s+a.u*a.s,0)/ac.reduce((s,a)=>s+a.s,0):0;
+ // 线形 / 渐变
+ f.line=false;f.graded=false;if(n>=3){const mu=ac.reduce((s,a)=>s+a.u,0)/n,mv=ac.reduce((s,a)=>s+a.v,0)/n;let a=0,b=0,c=0;ac.forEach(p=>{a+=(p.u-mu)**2;b+=(p.u-mu)*(p.v-mv);c+=(p.v-mv)**2});const tr=a+c,det=a*c-b*b,l1=tr/2+Math.sqrt(Math.max(0,tr*tr/4-det)),l2=tr-l1;f.line=l1>.01&&l2/l1<.14;const ang=.5*Math.atan2(2*b,a-c),dx=Math.cos(ang),dy=Math.sin(ang),so=ac.slice().sort((p,q)=>(p.u*dx+p.v*dy)-(q.u*dx+q.v*dy)).map(p=>p.s);let up=true,dn=true;for(let i=1;i<so.length;i++){if(so[i]<so[i-1]-.02)up=false;if(so[i]>so[i-1]+.02)dn=false}f.graded=(up||dn)&&Math.max(...so)-Math.min(...so)>=.4;f.oneSide=ac.every(p=>p.u>0)||ac.every(p=>p.u<0)}
+ // 光环
+ const near=ac.filter(a=>{const q=Math.hypot(a.u-d.mu,a.v-d.mv);return q>rs+.04&&q<rs+.5});f.halo=false;if(near.length>=4){const as=near.map(a=>Math.atan2(a.v-d.mv,a.u-d.mu)).sort((x,y)=>x-y);let gap=as[0]+Math.PI*2-as[as.length-1];for(let i=1;i<as.length;i++)gap=Math.max(gap,as[i]-as[i-1]);f.halo=gap<2.7;f.haloN=near.length}
+ // 双石错位
+ f.twin=null;ac.forEach(a=>{const r=.055*a.s,du=a.u-d.mu,dv=a.v-d.mv,q=Math.hypot(du,dv);if(r>=rs*.42&&q>.25&&q<.9&&Math.abs(du)>.1&&Math.abs(dv)>.08)f.twin={a,ratio:r/rs}});
+ // 拥挤
+ f.over=[];ac.forEach((a,i)=>{const r=.055*a.s;if(Math.hypot(a.u-d.mu,a.v-d.mv)<rs*.9+(d.halo||0)*.09+r*.5)f.over.push(`第 ${i+1} 颗配石压在主石座下面`);ac.forEach((b,j)=>{if(j>i&&Math.hypot(a.u-b.u,a.v-b.v)<(r+.055*b.s)*.85)f.over.push(`第 ${i+1} 和第 ${j+1} 颗配石叠在一起`)})});
+ f.errs=d.cutErr.map(e=>Math.abs(e||0));f.avgErr=f.errs.reduce((s,e)=>s+e,0)/NF;f.worst=f.errs.indexOf(Math.max(...f.errs));
+ f.loose=d.tight.map((t,i)=>t<.9?i:-1).filter(i=>i>=0);f.avgTight=d.tight.reduce((s,t)=>s+t,0)/4;
+ f.unpol=d.polish.map((p,i)=>p<.99?i:-1).filter(i=>i>=0);f.polFrac=d.polish.reduce((s,p)=>s+p,0)/12;
+ f.sig=[d.setting,d.band,Math.min(n,6),f.asym?1:0,d.halo||0,d.pave?1:0,d.gp?1:0,d.motif||''].join('|');f.motif=MOTIF[d.motif]?d.motif:null;
+ return f}
+const MOTIFS={
+ rain:[
+  {id:'dew',kw:['露','水滴','水珠','雨滴','一滴'],det:f=>(f.hue==='clear'||f.hue==='milky')?{s:.5+(f.d.cut==='pear'?.2:f.d.cut!=='emerald'?.12:0)+(!f.big?.12:0)+(f.slim?.12:0)+(f.n<=2?.08:0)+(f.d.setting==='hidden'?.08:0),how:`${f.d.setting==='hidden'?'用隐藏式镶嵌，':''}${f.small?'小颗':''}通透的${f.gem}磨成${f.cut}，${f.slim?`戒圈收到 ${f.bandMM}mm 这么细`:`配 ${f.bandMM}mm 的戒圈`}${f.n?'':'，没有加任何配石'}`,echo:'主石像一滴还没落下的水挂在叶尖'}:null},
+  {id:'moss',kw:['苔','绿','湿','石阶'],det:f=>f.hue==='green'?{s:.56+(f.asym?.2:0)+(f.d.keepInc?.14:0)+(f.kinds.length?.1:0),how:`深绿的${f.gem}${f.d.keepInc?'里留着那条树枝纹':''}${f.asym&&f.n?`，${f.n} 颗配石不对称地落在一侧`:f.asym?'，主石故意放偏了一点':''}`,echo:'绿色有深有浅，是雨后吸饱水的苔藓'}:null},
+  {id:'vine',kw:['枝','藤','叶','蔓','植物','草'],det:f=>f.line?{s:.62+(f.kinds.includes('green')?.14:0)+(f.oneSide?.12:0)+(f.graded?.1:0),how:`${f.n} 颗配石${f.oneSide?'在主石一侧':''}连成一条线${f.graded?'，而且由大到小':''}`,echo:'从上面看能读出一段枝蔓的轮廓'}:null},
+  {id:'visitor',kw:['蝴蝶','蜻蜓','虫','飞','停'],det:f=>f.motif==='butterfly'||f.motif==='dragonfly'?{s:.84+(f.hue==='green'||f.hue==='clear'?.06:0),how:`密镶的${MOTIF[f.motif].n}翅膀从主石两侧展开，主石是它的身体`,echo:'雨停之后第一只回到花园里的访客'}:null},
+  {id:'petal',kw:['花','瓣','绽','开'],det:f=>f.motif==='petal'?{s:.86+(f.hue==='pink'?.08:0),how:'六片密镶的金属花瓣从腰棱下向上托住主石',echo:'是一朵整个张开的花，主石是花心'}:f.halo?{s:.64+(f.bezel?.18:0)+(f.hue==='pink'?.16:0),how:`${f.haloN} 颗配石绕着主石围了一圈${f.bezel?'，主石用包边裹成花心':''}`,echo:'是一朵在湿气里张开的花'}:(f.bezel&&f.hue==='pink')?{s:.58,how:`粉色的${f.gem}被一圈${f.metal}包边裹住`,echo:'像一枚还没完全打开的花苞'}:null},
+  {id:'ripple',kw:['涟漪','水洼','水纹','一圈'],det:f=>f.haloRing?{s:.6+(f.haloRing>1?.14:0)+(f.hue==='clear'||f.hue==='milky'?.1:0),how:`主石外面围了${f.haloRing>1?'两圈':'一圈'}密镶小钻`,echo:'像雨点落进水洼荡开的涟漪'}:null},
+  {id:'rainline',kw:['雨丝','雨','未停'],det:f=>(f.d.rough==='aqua'&&f.d.keepInc)?{s:.7,how:'把针状的雨丝内含物留在了主石里',echo:'透过台面能看到雨还没完全停'}:null}],
+ sins:[
+  {id:'pride',kw:['傲慢','骄','冠','王'],det:f=>f.big&&f.haloRing?{s:.6+(f.haloRing>1?.14:0)+(f.d.height>.6?.1:0)+(f.hue==='purple'?.08:0),how:`${f.stoneMM}mm 的主石${f.d.height>.6?'架得很高，':''}外面围了${f.haloRing>1?'两圈':'一圈'}小钻`,echo:'所有的光都被要求看向它——读得出是傲慢'}:null},
+  {id:'greed',kw:['贪','金','藏','占'],det:f=>f.d.metal==='yellow'&&(f.pave?1:0)+(f.haloRing?1:0)+(f.d.gp?1:0)>=2?{s:.62+(f.d.bandW>.3?.12:0)+(f.hue==='gold'||f.hue==='orange'?.1:0)+((f.pave?1:0)+(f.haloRing?1:0)+(f.d.gp?1:0)>2?.08:0),how:`${f.bandMM}mm 的黄金戒圈上，${[f.pave?'戒臂密镶':'',f.haloRing?'围镶':'',f.d.gp?'连托壁都镶了碎钻':''].filter(Boolean).join('、')}`,echo:'能镶的地方都不肯空着——是贪婪'}:null},
+  {id:'lust',kw:['色欲','欲','吻','唇','心'],det:f=>(f.hue==='red'||f.hue==='pink')&&(f.d.setting==='hidden'||f.motif==='petal'||f.d.metal==='rose')?{s:.6+(f.d.setting==='hidden'?.14:0)+(f.motif==='petal'?.12:0)+(f.d.metal==='rose'?.08:0),how:`${f.hue==='red'?'正红':'粉红'}的${f.gem}${f.d.setting==='hidden'?'不带一点金属边':''}${f.motif==='petal'?'，被花瓣托着':''}${f.d.metal==='rose'?'，配玫瑰金':''}`,echo:'颜色和肤色贴得很近——是色欲'}:null},
+  {id:'envy',kw:['嫉妒','妒','窥','眼'],det:f=>f.hue==='green'&&(f.twin||f.offMain||(f.d.rough==='catseye'))?{s:.62+(f.twin?.16:0)+(f.offMain?.1:0),how:`绿色的${f.gem}${f.offMain?'偏在一侧':''}${f.twin?`，旁边跟着一颗小它一半的${ACC[f.twin.a.g].name}`:''}`,echo:'一颗总在看着另一颗——是嫉妒'}:(f.d.rough==='catseye'?{s:.7,how:'猫眼石顶上那道会跟着人转的眼线',echo:'一只不肯移开的眼睛——是嫉妒'}:null)},
+  {id:'gluttony',kw:['暴食','饕','满','吃'],det:f=>f.hue==='orange'||f.n>=6?{s:.56+(f.hue==='orange'?.14:0)+(f.n>=6?.12:0)+(f.d.cut==='cab'||f.bezel?.06:0),how:`${f.hue==='orange'?'橙汁色的'+f.gem:f.gem}${f.n>=6?`，周围挤了 ${f.n} 颗配石`:''}`,echo:'多到快要溢出来——是暴食'}:null},
+  {id:'wrath',kw:['暴怒','怒','火','刺','荆棘'],det:f=>{const sp=f.d.accents.filter(a=>a.sh==='marquise'||a.sh==='pear').length;return f.hue==='red'||sp>=4?{s:.56+(f.hue==='red'?.14:0)+(sp>=4?.14:0)+(f.asym?.08:0),how:`${f.hue==='red'?'正红的'+f.gem:f.gem}${sp>=4?`，${sp} 颗尖头的配石朝外指`:''}${f.asym?'，布局是歪的':''}`,echo:'每一个尖都对着外面——是暴怒'}:null}},
+  {id:'sloth',kw:['懒','惰','睡','卧','躺'],det:f=>f.d.cut==='cab'&&f.d.height<.3?{s:.6+(f.bezel||f.d.setting==='hidden'?.12:0)+(f.d.bandW>.28?.1:0)+(f.n===0?.06:0),how:`蛋面的${f.gem}压得很低${f.d.bandW>.28?`，${f.bandMM}mm 的宽戒圈像一张床`:''}`,echo:'一颗不打算起来的石头——是懒惰'}:null}],
+ coast:[
+  {id:'wave',kw:['浪','波','潮','海浪'],det:f=>f.d.band==='wave'?{s:.76+(!f.warm?.1:0)+(f.hue!=='pink'&&f.hue!=='green'?.1:0),how:`戒臂做成了起伏的弧线，${f.metal}的反光跟着弧度走`,echo:'从侧面看像一道正在退去的浪'}:null},
+  {id:'reflect',kw:['倒影','影','两个','水里','镜'],det:f=>f.twin?{s:.82+(f.hue==='milky'||f.hue==='clear'?.1:0),how:`一颗${ACC[f.twin.a.g].name}错位放在主石斜侧，大小约是主石的 ${Math.round(f.twin.ratio*10)} 成`,echo:'一上一下两颗，像月亮和它落在海面上的倒影'}:null},
+  {id:'moon',kw:['月','满月','月亮','月光'],det:f=>((f.hue==='milky'||f.hue==='clear')&&f.d.cut!=='emerald')?{s:(f.bezel?.8:.6)+(f.hue==='milky'?.1:0)+(f.d.cut==='cab'?.06:0),how:`${f.hue==='milky'?'乳白的':'淡色的'}${f.gem}磨成${f.cut}${f.bezel?'，用包边裹成完整的一轮':''}`,echo:f.bezel?'是一轮没有缺口的满月':'是悬在夜里的月亮'}:null},
+  {id:'tide',kw:['潮线','泡沫','沙','浪花','退潮'],det:f=>f.graded?{s:.7+(f.d.band==='wave'?.1:0)+(f.kinds.includes('clear')||f.pearls?.1:0),how:`${f.n} 颗配石由大到小排成一道斜线`,echo:'像潮水退后留在沙上的那条泡沫线'}:null},
+  {id:'fish',kw:['鱼','游','尾'],det:f=>f.motif==='fish'?{s:.86,how:'主石作鱼身，密镶的尾鳍和侧鳍向后展开',echo:'一尾在月光下的浅水里转身的鱼'}:null},
+  {id:'night',kw:['夜','深海','黑','船'],det:f=>f.hue==='night'?{s:.62+(!f.warm?.12:0)+(f.n&&f.n<=3?.14:0),how:`近黑的${f.gem}${f.n?`旁边只点了 ${f.n} 颗${ACC[f.kinds[0]].name}`:''}`,echo:'是没有灯的海面'}:null},
+  {id:'ripple',kw:['涟漪','水纹','光晕','月晕'],det:f=>f.haloRing?{s:.62+(f.haloRing>1?.14:0)+(f.hue==='milky'||f.hue==='clear'?.1:0),how:`主石外面围了${f.haloRing>1?'两圈':'一圈'}密镶小钻`,echo:'像月光下一圈圈推开的水纹'}:null},
+  {id:'pearl',kw:['珍珠','珠'],det:f=>f.pearls&&!f.twin?{s:.52,how:`用了 ${f.pearls} 颗小珍珠`,echo:'圆润的光泽让人想到浪打出来的水沫'}:null}]
+};
+function judge(d,themeId){const f=feat(d),J={};
+ // 工匠
+ {const cutS=40*clamp(1-f.avgErr/9,0,1),setS=35*f.avgTight-(d.tilt?6:0),polS=25*f.polFrac,t=[];
+  const we=f.errs[f.worst];t.push(we>3.5?`从台面往下看，第 ${f.worst+1} 组刻面偏了约 ${we.toFixed(0)}°，那条棱线和旁边对不上`:`${f.cut}的 ${NF} 组刻面对得齐，最大偏差只有 ${we.toFixed(0)}°，棱线在腰棱处能汇到一起`);
+  const N=setNames(d);const hid=d.setting==='hidden';t.push(f.loose.length?`${hid?'隐藏式镶嵌':f.bezel?'包边':'爪镶'}的${f.loose.map(i=>N[i]).join('、')}${hid?'没有卡紧，主石和托之间能看到一线缝':'没有压实，用指甲能感觉到缝'}`:(hid?'四面暗槽都卡紧了，从正面看不到一点金属':f.bezel?'包边一圈压得匀，边缘贴着冠部没有起伏':'四只爪都收到位了，爪尖扣在冠部同一高度'));if(d.gp)t.push('托壁上那圈碎钻排得匀');
+  if(d.tilt)t.push('主石在座里歪了一点，台面不平');
+  t.push(f.unpol.length===0?'戒圈一整圈都抛到了镜面':f.unpol.length>=11?'戒圈基本还是铸件出模的雾面，没有抛光':`戒圈 ${f.unpol.slice(0,3).map(k=>(k||12)+'–'+(k+1)).join('、')} 点钟位置还留着雾面`);
+  J.craft={score:Math.round(clamp(cutS+setS+polS,0,100)),text:t.join('；')+'。'}}
+ // 设计师
+ {let s=92;const t=[],ratio=(2*f.rs)/d.bandW;
+  if(ratio>7.5){s-=8;t.push(`主石直径 ${f.stoneMM}mm，戒圈只有 ${f.bandMM}mm，侧面看头重脚轻`)}else if(ratio<1.25&&!f.bezel){s-=8;t.push(`戒圈 ${f.bandMM}mm 几乎和主石一样宽，主石被吞掉了`)}else t.push(`${f.stoneMM}mm 的主石配 ${f.bandMM}mm 戒圈，${ratio<1.6?'是印章戒那种敦实的比例':ratio>4.5?'细圈托大石，是鸡尾酒戒的比例':'比例舒服'}`);
+  if(d.height>.75&&f.small){s-=6;t.push('小石头架得很高，侧面像踩着高跷')}
+  if(f.kinds.length>2){s-=6;t.push(`配石用了 ${f.kinds.length} 种颜色，开始和主石抢话`)}else t.push(`${f.metal}配${f.gem}${f.warm===(f.hue==='pink')?'，冷暖是一路的':'，一冷一暖有对比'}${f.kinds.length?`，配石只用${f.kinds.map(k=>ACC[k].name).join('和')}`:''}`);
+  if(f.over.length){s-=Math.min(12,5*f.over.length);t.push(f.over[0])}
+  if((f.haloRing>1?1:0)+(f.pave?1:0)+(f.n>4?1:0)>=3){s-=5;t.push('双圈围镶、戒臂密镶再加一组配石，三样都在抢主石')}else if(f.haloRing||f.pave)t.push(`${f.haloRing?(f.haloRing>1?'双圈':'单圈')+'围镶':''}${f.haloRing&&f.pave?'加':''}${f.pave?'戒臂密镶':''}把光引向主石`);
+  if(d.setting==='hidden')t.push('主石四周没有金属遮挡，颜色最干净');
+  if(f.motif){if((f.haloRing?1:0)+(f.n>3?1:0)>=2){s-=5;t.push(`${MOTIF[f.motif].n}造型已经很满，再加围镶和一组配石就挤了`)}else t.push(`${MOTIF[f.motif].n}造型的轮廓清楚，主石仍然是中心`)}
+  if(f.n>8){s-=8;t.push(`配石有 ${f.n} 颗，已经分不出主次`)}else if(f.n===0)t.push('没有配石，全靠主石和线条说话');
+  if(f.tilted&&!f.asym){s-=3}
+  if(f.tilted&&f.n&&d.accents.every(a=>d.accents.some(b=>b!==a&&Math.abs(b.u+a.u)<.07))){s-=3;t.push(`主石斜放了 ${Math.round(Math.abs(d.rot*180/Math.PI)%90)}°，可配石都是对称的，看起来像没摆正`)}
+  else if(f.asym)t.push(Math.abs(f.cx)>.45&&!f.offMain?`布局是不对称的，重心偏向${f.cx>0?'右':'左'}侧，另一侧稍空`:'布局不对称，但轻重是平衡的');else if(f.n)t.push('左右对称，读起来很稳');
+  J.design={score:Math.round(clamp(s,0,100)),text:t.join('；')+'。'}}
+ // 策展人
+ {const defs=MOTIFS[themeId]||[],hits=defs.map(m=>{const r=m.det(f);return r?Object.assign(r,{id:m.id,kw:m.kw,s:Math.min(1,r.s)}):null}).filter(Boolean).sort((a,b)=>b.s-a.s);
+  let s=58,t=[];const note=(d.note||'').trim();
+  if(hits.length){s+=28*hits[0].s;t.push(`${hits[0].how}——${hits[0].echo}`);if(hits[1]){s+=8*hits[1].s;t.push(`另外，${hits[1].how}，${hits[1].echo}`)}}
+  else t.push(`我在这枚戒指上没找到明确指向「${THEMES[themeId].name}」的做法：${f.metal}${SETN[f.d.setting]}的${f.gem}本身很完整，但它可以属于任何主题`);
+  if(note){const hit=hits.find(h=>h.kw.some(k=>note.includes(k)));if(hit){s+=6;t.push(`你在说明里写「${note}」，这一点在作品上看得到`)}else{const miss=defs.find(m=>m.kw.some(k=>note.includes(k)));t.push(miss?`说明里提到「${miss.kw.find(k=>note.includes(k))}」，可我在戒指上没找到对应的做法，可以让它更看得见`:`说明「${note}」我读了，它和作品之间还差一个看得见的连接`)}}
+  else t.push('你没有留设计说明，我只从作品本身读');
+  J.curator={score:Math.round(clamp(s,0,100)),text:t.join('。')+'。',best:hits[0]||null}}
+ J.total=Math.round(J.craft.score*.35+J.design.score*.3+J.curator.score*.35);J.f=f;return J}
+function runShow(entry){const T=THEMES[entry.themeId],all=[{name:entry.design.name,by:'你',me:true,j:judge(entry.design,entry.themeId)}].concat(T.npcs.map(n=>({name:n.name,by:n.by,j:judge(npcDesign(n),entry.themeId)})));
+ const me=all[0].j,miss=[];if(me.total<T.target)miss.push(`总分 ${me.total}，离目标 ${T.target} 分还差 ${T.target-me.total} 分`);if(me.curator.score<T.minTheme)miss.push(`主题分 ${me.curator.score}，没过门槛 ${T.minTheme}：作品还不够贴题`);if(me.craft.score<T.minCraft)miss.push(`工艺分 ${me.craft.score}，没过门槛 ${T.minCraft}：做工还不够`);const pass=!miss.length;
+ const top=k=>all.reduce((b,x,i)=>(i||pass)&&(k==='total'?x.j.total:x.j[k].score)>(k==='total'?all[b].j.total:all[b].j[k].score)?i:b,pass?0:1);
+ const aw=[{id:'overall',name:'综合奖',w:top('total'),why:'三位评委加权总分最高'},{id:'craft',name:'工艺奖',w:top('craft'),why:'切割、镶嵌、抛光得分最高'},{id:'theme',name:'主题创意奖',w:top('curator'),why:'主题表达得分最高'}];
+ return{me:{craft:all[0].j.craft,design:all[0].j.design,curator:{score:all[0].j.curator.score,text:all[0].j.curator.text},total:all[0].j.total},board:all.map(x=>({name:x.name,by:x.by,me:!!x.me,total:x.j.total,craft:x.j.craft.score,design:x.j.design.score,curator:x.j.curator.score,line:x.j.curator.best?`${x.j.curator.best.how}——${x.j.curator.best.echo}。`:''})),awards:aw.map(a=>({id:a.id,name:a.name,w:a.w,why:a.why})),sig:all[0].j.f.sig,asym:all[0].j.f.asym,target:T.target,minTheme:T.minTheme,minCraft:T.minCraft,pass,miss}}
+const passed=e=>e.results.pass!==false;
+function applyUnlocks(entry){const U=S.unlocked,out=[],sk=id=>{if(!U.sketches.includes(id)){U.sketches.push(id);S.fresh.push(id);out.push(`草图「${SK[id].name}」`)}};
+ if(!U.themes.includes('coast')&&S.entries.some(e=>e.themeId==='rain'&&passed(e))){U.themes.push('coast','deco');out.push('邀请函「月光海岸」');out.push('一封尚未开启的邀请函「装饰艺术之夜」')}
+ if(S.entries.some(e=>e.design.setting==='bezel'))sk('r3');
+ if(S.entries.some(e=>e.results.asym))sk('c2');
+ if(S.entries.some(e=>e.design.setting==='bezel'&&e.results.awards.some(a=>a.id==='craft'&&a.w===0)))sk('c3');
+ if(S.entries.some(e=>S.entries.some(g=>g!==e&&g.themeId===e.themeId&&g.results.sig!==e.results.sig)))sk('x1');
+ if(entry.themeId==='coast'&&passed(entry)&&!U.themes.includes('sins')){U.themes.push('sins');out.push('邀请函「七宗罪」')}
+ if(entry.themeId==='coast'&&passed(entry)){if(!U.roughs.includes('night')){U.roughs.push('night');out.push('原石「夜蓝尖晶」')}sk('d1')}
+ return out}
+
+/* ================= 草图预览（2D） ================= */
+const MCOL={yellow:['#fff1c0','#d9a136','#7a5410'],white:['#ffffff','#cdd2d9','#6c7480'],rose:['#ffe0d4','#db9078','#824536']};
+const hx=c=>'#'+c.toString(16).padStart(6,'0');
+function mixHex(c,d,t){const a=[c>>16&255,c>>8&255,c&255],b=[d>>16&255,d>>8&255,d&255];return`rgb(${a.map((v,i)=>Math.round(lerp(v,b[i],t))).join(',')})`}
+// 水粉手绘风：灰纸、俯视图 + 侧视图
+function drawSketch(cv,L){const g=cv.getContext('2d'),W=cv.width,s=W/3.05,cx=W/2,cy=W*.36,mc=MCOL[L.metal]||MCOL.white,halo=L.halo||0;
+ const pg=g.createRadialGradient(cx,W*.38,W*.08,cx,W/2,W*.85);pg.addColorStop(0,'#aaa298');pg.addColorStop(1,'#827a70');g.fillStyle=pg;g.fillRect(0,0,W,W);
+ g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=1;g.setLineDash([3,4]);g.beginPath();g.moveTo(cx,W*.05);g.lineTo(cx,W*.95);g.moveTo(W*.05,cy);g.lineTo(W*.95,cy);g.stroke();g.setLineDash([]);g.lineJoin='round';
+ const band=()=>{g.beginPath();for(let k=0;k<=48;k++){const u=-1.25+k*2.5/48,w=bw(L,u)/2,z=waveZ(L,u);g[k?'lineTo':'moveTo'](cx+u*s,cy+(z-w)*s)}for(let k=48;k>=0;k--){const u=-1.25+k*2.5/48,w=bw(L,u)/2,z=waveZ(L,u);g.lineTo(cx+u*s,cy+(z+w)*s)}g.closePath()};
+ g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=W*.03;g.shadowOffsetY=W*.014;band();g.fillStyle=mc[1];g.fill();g.restore();
+ band();const bg=g.createLinearGradient(0,cy-L.bandW*s*.55,0,cy+L.bandW*s*.55);bg.addColorStop(0,mc[0]);bg.addColorStop(.45,mc[1]);bg.addColorStop(1,mc[2]);g.fillStyle=bg;g.fill();g.strokeStyle='rgba(35,25,15,.55)';g.lineWidth=1;g.stroke();
+ const dot=(x,y,r)=>{const gr=g.createRadialGradient(x-r*.3,y-r*.3,0,x,y,r);gr.addColorStop(0,'#fff');gr.addColorStop(.6,'#e8eef5');gr.addColorStop(1,'#8d99a8');g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=gr;g.fill();g.strokeStyle='rgba(40,40,50,.5)';g.lineWidth=.6;g.stroke()};
+ const rsU=.26*L.size;
+ if(L.pave){const a0=Math.asin(Math.min(.85,rsU*1.3+.1+halo*.09));for(const sg of[1,-1])for(let t=a0;t<1.2;){const u=L.mu+sg*t,w=bw(L,u),rows=Math.max(1,Math.round(w/.11)),pr=Math.min(.046,w/rows*.4);for(let r=0;r<rows;r++){const z0=rows===1?0:(r/(rows-1)-.5)*w*.56;dot(cx+u*s,cy+(z0+waveZ(L,u))*s,pr*s)}t+=pr*2.1}}
+ const stone=(x,y,r,cut,rot,color,milk)=>{const P=outlinePts(cut,cut==='emerald'?8:40),c=Math.cos(rot),sn=Math.sin(rot),ox=(CXO[cut]||0),pt=(p,k)=>{const px=ox+(p[0]-ox)*k,pz=p[1]*k;return[x+(px*c+pz*sn)*r,y+(-px*sn+pz*c)*r]},path=k=>{g.beginPath();P.forEach((p,i)=>{const q=pt(p,k);g[i?'lineTo':'moveTo'](q[0],q[1])});g.closePath()};
+  path(1);const gr=g.createRadialGradient(x-r*.35,y-r*.35,r*.05,x,y,r*1.5);gr.addColorStop(0,mixHex(color,0xffffff,.75));gr.addColorStop(.4,hx(color));gr.addColorStop(1,mixHex(color,0x14141e,.55));g.fillStyle=gr;g.fill();g.strokeStyle='rgba(20,20,30,.65)';g.lineWidth=1;g.stroke();
+  if(cut==='cab'||milk){g.beginPath();g.ellipse(x-r*.3,y-r*.35,r*.42,r*.2,-.6,0,7);g.fillStyle='rgba(255,255,255,.7)';g.fill()}
+  else if(r>4){g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=.7;const N=cut==='emerald'?8:8,st=P.length/N;for(let i=0;i<N;i++){const a=pt(P[Math.round(i*st)%P.length],1),b=pt(P[Math.round(i*st)%P.length],.56),m=pt(P[Math.round((i+.5)*st)%P.length],.8);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(m[0],m[1]);const b2=pt(P[Math.round((i+1)*st)%P.length],.56);g.lineTo(b2[0],b2[1]);g.stroke()}
+   path(.56);g.fillStyle='rgba(255,255,255,.2)';g.fill();g.strokeStyle='rgba(255,255,255,.7)';g.stroke();g.beginPath();g.arc(x-r*.18,y-r*.2,r*.12,0,7);g.fillStyle='rgba(255,255,255,.9)';g.fill()}
+  else{g.beginPath();g.arc(x-r*.2,y-r*.2,r*.25,0,7);g.fillStyle='rgba(255,255,255,.85)';g.fill()}};
+ L.accents.forEach(a=>{const r=.055*a.s*s,pearl=a.g==='pearl',sh=pearl?'round':(a.sh||'round'),rot=sh==='round'?0:-Math.atan2(a.v-L.mv,a.u-L.mu),x=cx+a.u*s,y=cy+a.v*s;g.save();g.translate(x,y);g.scale(1.14,1.14);g.translate(-x,-y);g.restore();stone(x,y,r,sh,rot,(ACC[a.g]||ACC.clear).color,pearl)});
+ const mx=cx+L.mu*s,my=cy+L.mv*s,rs=rsU*s;let off=L.setting==='bezel'?rsU*.11+.012:.014;
+ const ring2=(o,lw,col)=>{const R_=offsetRing(L.cut,rsU,o,64).out,c=Math.cos(L.rot),sn=Math.sin(L.rot);g.beginPath();R_.forEach((p,i)=>{g[i?'lineTo':'moveTo'](mx+(p[0]*c+p[1]*sn)*s,my+(-p[0]*sn+p[1]*c)*s)});g.closePath();g.strokeStyle=col;g.lineWidth=lw;g.stroke()};
+ for(let h=0;h<halo;h++){const hr=h?.036:.042,n=Math.max(8,Math.floor((offsetRing(L.cut,rsU,0).per+Math.PI*2*(off+hr))/(hr*2.08))),R_=offsetRing(L.cut,rsU,off+hr,n).out,c=Math.cos(L.rot),sn=Math.sin(L.rot);ring2(off+hr,hr*2.2*s,mc[1]);R_.forEach(p=>dot(mx+(p[0]*c+p[1]*sn)*s,my+(-p[0]*sn+p[1]*c)*s,hr*s*.9));off+=hr*2+.01}
+ if(L.setting==='bezel'){ring2(rsU*.05,rsU*.13*s,mc[1]);ring2(rsU*.1,.8,'rgba(35,25,15,.6)')}
+if(L.motif&&MOTIF[L.motif]){const rm=Math.min(rsU,.34),c=Math.cos(L.rot),sn=Math.sin(L.rot);motifLobes(L,rm).forEach(lb=>{const ca=Math.cos(lb.a),sa=Math.sin(lb.a),path=k=>{g.beginPath();lobePts(lb,28).forEach((q,i)=>{const px=lb.L/2+(q[0]-lb.L/2)*k,pz=q[1]*k,x=rsU*.92*ca+px*ca-pz*sa,z=rsU*.92*sa+px*sa+pz*ca;g[i?'lineTo':'moveTo'](mx+(x*c+z*sn)*s,my+(-x*sn+z*c)*s)});g.closePath()};
+   path(1);g.fillStyle=mc[1];g.fill();g.strokeStyle='rgba(35,25,15,.6)';g.lineWidth=.9;g.stroke();path(.78);g.fillStyle='rgba(255,255,255,.55)';g.fill();path(.5);g.strokeStyle='rgba(120,130,150,.6)';g.lineWidth=.6;g.stroke()})}
+ stone(mx,my,rs,L.cut,L.rot,ROUGHS[L.rough].color,ROUGHS[L.rough].milk);
+ if(L.setting==='prong'){const c=Math.cos(L.rot),sn=Math.sin(L.rot);prongInfo(L.cut).a.forEach(p=>{const x=mx+(p[0]*c+p[1]*sn)*rs,y=my+(-p[0]*sn+p[1]*c)*rs;g.beginPath();g.arc(x,y,Math.max(2,rs*.11),0,7);g.fillStyle=mc[1];g.fill();g.strokeStyle='rgba(35,25,15,.6)';g.lineWidth=.8;g.stroke();g.beginPath();g.arc(x-.6,y-.6,.9,0,7);g.fillStyle='#fff';g.fill()})}
+ // 侧视图
+ const sy=W*.81,R_=W*.1,k=R_;g.lineWidth=Math.max(2,TH*2*k*1.6);const sg_=g.createLinearGradient(cx-R_,sy-R_,cx+R_,sy+R_);sg_.addColorStop(0,mc[0]);sg_.addColorStop(.5,mc[1]);sg_.addColorStop(1,mc[2]);g.strokeStyle=sg_;g.beginPath();g.arc(cx,sy,R_,0,7);g.stroke();
+ const r1=rsU*k*1.15,pv=PAV[L.cut]*rsU*k,ch=CROWN[L.cut]*rsU*k,top=sy-R_-TH*k,yg=top-pv-(.025+.14*L.height)*k;
+ g.strokeStyle=mc[1];g.lineWidth=1.3;g.beginPath();g.moveTo(cx-r1*.25,top);g.lineTo(cx-r1,yg);g.moveTo(cx+r1*.25,top);g.lineTo(cx+r1,yg);g.stroke();
+ g.beginPath();if(L.cut==='cab'){g.ellipse(cx,yg,r1,ch,0,Math.PI,0);g.closePath()}else{g.moveTo(cx-r1,yg);g.lineTo(cx-r1*.56,yg-ch);g.lineTo(cx+r1*.56,yg-ch);g.lineTo(cx+r1,yg);g.lineTo(cx,yg+pv);g.closePath()}g.fillStyle=hx(ROUGHS[L.rough].color);g.fill();g.strokeStyle='rgba(20,20,30,.6)';g.lineWidth=.8;g.stroke();
+ if(L.setting==='bezel'){g.fillStyle=mc[1];g.fillRect(cx-r1*1.08,yg-ch*.25,r1*2.16,Math.max(2,pv*.6+ch*.25))}}
+function snap(){camera.clearViewOffset();camera.updateProjectionMatrix();renderer.render(scene,camera);const c=document.createElement('canvas');c.width=c.height=220;const s=canvas,sz=Math.min(s.width,s.height)*.78,sx=(s.width-sz)/2,sy=(s.height-sz)/2;try{c.getContext('2d').drawImage(s,sx,sy,sz,sz,0,0,220,220);return c.toDataURL('image/jpeg',.72)}catch(e){return''}}
+
+/* ================= 模式与步骤 ================= */
+let tZone=.5;
+function tune(){const L=Math.min(5,(D&&D.miss)||0),u=lv('setter'),e=.014*u;return{g:.04+.014*L+e,y:.1+.02*L+e,per:(900+160*L)*(u>=4?1.15:1),amp:Math.max(.05,.3-.05*L)*(u>=3?.5:1),L}}
+let mode='home',undo=[],polishing=false,viewHand=false,loupe=false,tBar=0,castT=null,dropT=null;
+function setMode(m){mode=m;bench.visible=m!=='show';showG.visible=m==='show';$('#steps').style.visibility=m==='work'?'visible':'hidden'}
+function canGo(s){if(!D)return false;if(s>=2&&!D.roughPicked)return false;if(s>=3&&!D.cutDone)return false;if(s>=4&&!D.cast)return false;if(s>=5&&!(D.seated&&D.tight.every(t=>t>0)))return false;return true}
+function go(s,quiet){if(!canGo(s)){toast('先完成当前这一步');return}D.step=s;sel=null;polishing=false;viewHand=false;loupe=false;grinding=false;AU.grindOff();if(!quiet)AU.tap();enterStep();save()}
+function enterStep(){setMode('work');overlay(null);const s=D.step;scene.background=bgc(0x231a15);scene.fog=null;renderer.toneMappingExposure=1;hemi.intensity=.7;key.intensity=.95;
+ ringHolder.visible=s===0||s>=3;roughRig.visible=s===1;cutRig.visible=s===2;hand.visible=false;props.userData.pad.visible=s!==1&&s!==2;props.visible=true;$('#loupe').classList.remove('show');
+ if(s===1){buildRough();focusRough(true)}else if(s===2){buildCut();camGo(V3(.9,-.1,0),8.2,0,.72)}else{refreshRing();const P=[[V3(0,.75,0),5.4,.45,.6],,,[V3(0,.25,0),6,.75,1.12],[V3(0,.25,0),6,.6,1.05],[V3(0,.2,0),6.2,.7,1.05]][s];camGo(P[0],P[1],P[2],P[3])}
+ cam.min=2.2;cam.max=14;renderSteps();renderPanel()}
+function focusRough(snapCam){const i=Math.max(0,S.unlocked.roughs.indexOf(D.rough)),x=(i-(S.unlocked.roughs.length-1)/2)*2.3;camGo(V3(x,-.2,0),loupe?2.7:6.2,null,loupe?1.1:.95,false);$('#loupe').classList.toggle('show',loupe)}
+function renderSteps(){$('#steps').innerHTML=STEPS.map((n,i)=>`<button class="chip ${D&&D.step===i?'on':''} ${canGo(i)?'':'off'} ${D&&stepDone(i)?'done':''}" data-a="go:${i}">${i+1} ${n}</button>`).join('');const on=$('#steps .on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
+function stepDone(i){return[D.step>0,D.roughPicked,D.cutDone,D.cast,D.seated&&D.tight.every(t=>t>0)&&D.polish.every(p=>p>=.99),false][i]}
+function invalidate(what){ // 改动后需要重做的部分
+ if(what==='cut'){D.cutProg=Array(NF).fill(0);D.cutErr=Array(NF).fill(0);D.cutDone=false;D.seated=false;D.tight=[0,0,0,0];D.tilt=0}
+ const F=lv('furnace');
+ if(what==='head'&&F<4){if(D.seated||D.tight.some(t=>t>0))toast('戒托变了，主石需要重新镶');D.seated=false;D.tight=[0,0,0,0];D.tilt=0}
+ if((what==='cast'&&F<2)||(what==='head'&&F<3)){if(D.cast){toast('蜡模改过了，需要重新浇铸');D.cast=false;D.polish=Array(12).fill(0)}}}
+function pushUndo(){undo.push(JSON.stringify(layoutOf(D)));if(undo.length>40)undo.shift()}
+let uT=0;function softUndo(){const n=Date.now();if(n-uT>700)pushUndo();uT=n}
+
+/* ================= 面板 ================= */
+const opt=(label,act,on,extra='')=>`<button class="b ${on?'sel':''} ${extra}" data-a="${act}">${label}</button>`;
+const slider=(k,min,max,step,val)=>`<input type="range" data-i="${k}" min="${min}" max="${max}" step="${step}" value="${val}">`;
+function renderPanel(){const p=$('#panel');p.style.display='block';if(mode==='show'){p.innerHTML=showPanel();layout();return}if(mode!=='work'||!D){p.style.display='none';layout();return}
+ const T=THEMES[D.themeId],s=D.step;let h=`<div class="small">${T?('参赛主题 · '+T.name):'自由创作'} · 第 ${s+1}/6 步</div><h2>${STEPS[s]}</h2>`;{const c=costParts(D),tot=cost(D),due=Math.max(0,tot-(D.paid||0));h+=`<div class="small" id="budget" style="${due>S.money?'color:var(--bad)':''}">用料 <b>¥${tot.toLocaleString()}</b>（原石 ${c.stone} + 金属 ${c.metal}${c.melee?' + 碎钻 '+c.melee:''}${c.acc?' + 配石 '+c.acc:''}）· 已付 ¥${(D.paid||0).toLocaleString()} · 资金 ¥${S.money.toLocaleString()}${due>S.money?' · 不够付':''}</div>`}
+ if(s===0){h+=`<div class="tip">${sel?'拖动选中的宝石来移动它。':'点一颗宝石选中它，拖动即可移动；拖空白处旋转视角。'}现在看到的是蜡模和主石的轮廓，后面每一步都可以回来改。</div>
+  <div class="row">${opt('＋ 配石','addAcc')}${opt('对称辅助','sym',D.sym)}<button class="b" data-a="undo" ${undo.length?'':'disabled'}>撤销</button>${opt('清空','blank')}</div>`;
+  if(sel&&sel.type==='accent'&&D.accents[sel.i]){const a=D.accents[sel.i];h+=`<div class="row"><span class="lab">配石 ${sel.i+1}</span>${Object.keys(ACC).map(k=>S.unlocked.accents.includes(k)?opt(ACC[k].name,'accGem:'+k,a.g===k):'').join('')}</div>${a.g==='pearl'?'':`<div class="row"><span class="lab">形状</span>${Object.keys(ASH).map(k=>opt(ASH[k],'accSh:'+k,(a.sh||'round')===k)).join('')}</div>`}<div class="row"><span class="lab">大小</span>${slider('accS',.5,3,.05,a.s)}<button class="b warn" data-a="delAcc">删除</button></div>`}
+  else if(sel&&sel.type==='main'){h+=`<div class="row"><span class="lab">主石大小</span>${slider('size',.7,2,.01,D.size)}<span class="small" id="v-size">${mmOf(D).toFixed(1)}mm</span></div><div class="row"><span class="lab">主石方向</span>${slider('rot',-90,90,1,Math.round(D.rot*180/Math.PI))}<span class="small" id="v-rot">${Math.round(D.rot*180/Math.PI)}°</span></div>`}
+  else h+=`<div class="row"><span class="lab">围镶</span>${['无','单圈','双圈'].map((n,i)=>opt(n,'halo:'+i,(D.halo||0)===i)).join('')}</div><div class="row"><span class="lab">戒臂</span>${opt('光面','pave:0',!D.pave)}${opt('密镶小钻','pave:1',!!D.pave)}</div><div class="small">配石 ${D.accents.length} 颗 · ${CUTS[D.cut]}主石 · ${SETN[D.setting]}</div>`;
+  h+=`<div class="row">${opt('存为我的草图','saveSk')}${opt('换一张草图','pickSk')}</div>`+nextBtn('去挑原石')}
+ if(s===1){const R_=ROUGHS[D.rough];h+=`<div class="tip">点一颗原石，拖动旋转它。打开放大镜看清颜色、透明度和内含物。</div><div class="row">${Object.keys(ROUGHS).map(k=>S.unlocked.roughs.includes(k)?opt(ROUGHS[k].name,'rough:'+k,D.rough===k):'').join('')}${Object.keys(ROUGHS).some(k=>!S.unlocked.roughs.includes(k))?`<button class="b lock" data-a="resTab">＋ 研究更多原石</button>`:''}</div>
+  <div class="row">${opt(loupe?'收起放大镜':'🔍 放大镜','loupe',loupe)}</div>
+  <div class="small"><b>价格</b>　¥${Math.round(SV[D.rough]*D.size*D.size).toLocaleString()}（按现在的主石大小；选定时付款）<br><b>颜色</b>　${R_.col}<br><b>透明度</b>　${R_.tr}<br><b>内含物</b>　${R_.inc}</div>
+  <div class="row">${opt('切掉内含物','inc:0',!D.keepInc)}${opt(`保留${R_.incName}`,'inc:1',D.keepInc)}</div>
+  <button class="b pri big" data-a="useRough">${D.roughPicked?'继续 ▸ 切割':'就用这颗 ▸'}</button>`}
+ if(s===2){const k=curFacet();h+=`<div class="tip" id="cutTip">${D.cutDone?'六组刻面都磨好了。点任意一组可以返工重磨。':'左右拖动转动原石，让<b>黄色导线</b>对准右侧磨盘的<b>红线</b>，然后按住「打磨」。'}</div>
+  ${D.cutDone?nextBtn('去做戒托'):`<button class="b pri big" id="grind">按住打磨 · 第 ${k+1} 组</button><div class="row"><div class="meter"><i id="gm"></i></div></div>`}
+  <div class="row"><span class="lab">刻面</span><div class="facets">${D.cutProg.map((p,i)=>`<button class="fc ${i===k?'cur':''} ${p>=1?(Math.abs(D.cutErr[i])>3.5?'off':'ok'):''}" data-a="refacet:${i}">${p>=1?`${i+1}<br>${Math.abs(D.cutErr[i]).toFixed(0)}°`:i+1}</button>`).join('')}</div></div>
+  <div class="row">${opt('辅助对齐','assist',S.assist)}<span class="small" id="dev"></span></div>
+  <div class="row"><span class="lab">切型</span>${Object.keys(CUTS).map(c=>opt(CUTS[c],'cut:'+c,D.cut===c)).join('')}</div>`}
+ if(s===3){h+=`<div class="tip">${D.cast?'铸件已出模。再改尺寸或结构需要重新浇铸。':'现在是蜡模。调好金属、宽度和戒托之后，点「浇铸」。'}</div>
+  <div class="row"><span class="lab">金属</span>${Object.keys(METALS).map(k=>opt(METALS[k].name,'metal:'+k,D.metal===k)).join('')}</div>
+  <div class="row"><span class="lab">镶嵌结构</span>${opt('爪镶 · 露出约 90%','setting:prong',D.setting==='prong')}${opt('包镶 · 露出约 60%','setting:bezel',D.setting==='bezel')}${opt('隐藏式 · 正面不见金属','setting:hidden',D.setting==='hidden')}</div>
+  <div class="row"><span class="lab">造型</span>${opt('无','motif:none',!MOTIF[D.motif])}${Object.keys(MOTIF).map(k=>S.motifs.includes(k)?opt(MOTIF[k].n+' ¥'+MOTIF[k].c,'motif:'+k,D.motif===k):'').join('')}${Object.keys(MOTIF).some(k=>!S.motifs.includes(k))?`<button class="b lock" data-a="resTab">＋ 研究新造型</button>`:''}</div>
+  <div class="row"><span class="lab">戒托碎钻</span>${opt('无','gp:0',!D.gp)}${opt('暗光环（腰棱下一圈）','gp:1',!!D.gp)}</div>
+  <div class="row"><span class="lab">戒臂</span>${Object.keys(BANDS).map(k=>S.unlocked.bands.includes(k)?opt(BANDS[k].name,'band:'+k,D.band===k):`<button class="b lock" data-a="lockTip:${BANDS[k].lock}">🔒 ${BANDS[k].name}</button>`).join('')}</div>
+  <div class="row"><span class="lab">戒圈宽度</span>${slider('bandW',.12,.42,.01,D.bandW)}<span class="small" id="v-bandW">${(D.bandW*9.2).toFixed(1)}mm</span></div>
+  <div class="row"><span class="lab">主石方向</span>${slider('rot',-90,90,1,Math.round(D.rot*180/Math.PI))}<span class="small" id="v-rot">${Math.round(D.rot*180/Math.PI)}°</span></div>
+  <div class="row"><span class="lab">戒托高度</span>${slider('height',0,1,.01,D.height)}<span class="small" id="v-height">${D.height<.33?'低':D.height<.67?'中':'高'}</span></div>
+  ${D.cast?nextBtn('去镶嵌'):`<button class="b pri big" data-a="cast">浇铸（蜡模 → 铸件）${Math.max(0,cost(D)-(D.paid||0))?' · 付 ¥'+Math.max(0,cost(D)-(D.paid||0)).toLocaleString():''}</button>`}`}
+ if(s===4){const N=setNames(D),nx=D.tight.findIndex(t=>t===0),pf=Math.round(D.polish.reduce((a,b)=>a+b,0)/12*100);
+  if(!D.seated)h+=`<div class="tip">主石悬在戒托上方。把它放进去。</div><button class="b pri big" data-a="seat">把主石放进戒托</button>`;
+  else{h+=`<div class="tip">${nx>=0?`指针走进<b>绿色区</b>的瞬间点「收紧」——绿色区很窄，还会左右游走。每失手一次会放宽一点。把${{prong:'金属爪',bezel:'包边',hidden:'暗槽'}[D.setting]}压向宝石。`:polishing?'用手指扫过戒圈，金属会逐段亮起来（每段扫两遍）。':'镶好了。拿起抛光布扫亮戒圈，或直接去试戴。'}</div>`;
+   if(D.tilt)h+=`<div class="row"><span class="small">主石落座时歪了一点。</span>${opt('扶正主石','fixTilt')}</div>`;
+   h+=`<div class="bar"><b id="tzy"></b><b id="tzg"></b><i id="tbar"></i></div><div class="row">${N.map((n,i)=>`<button class="b ${D.tight[i]>=.9?'sel':D.tight[i]>0?'warn':''}" data-a="retight:${i}">${n}${D.tight[i]>=.9?' ✓':D.tight[i]>0?' 松':''}</button>`).join('')}</div>
+   ${nx>=0?`<button class="b pri big" data-a="tighten">收紧 · ${N[nx]}</button>`:''}
+   <div class="row">${opt(polishing?'放下抛光布':'拿起抛光布','polish',polishing)}${lv('buff')>=3?opt('一键抛光','polishAll'):''}<div class="meter"><i style="width:${pf}%"></i></div><span class="small">${pf}%</span></div>
+   <div class="row"><span class="small">配石 ${D.accents.length} 颗</span>${opt('回布局增减配石','go:0')}</div>`;
+   if(nx<0)h+=nextBtn('去试戴')}}
+ if(s===5){const th=S.opened.filter(t=>!THEMES[t].sealed),warn=[];if(D.polish.some(p=>p<.99))warn.push('戒圈还有没抛亮的地方');if(D.tight.some(t=>t<.9))warn.push('有金属爪/包边没压实');if(D.tilt)warn.push('主石是歪的');
+  h+=`<div class="tip">旋转查看成品，切到手模看佩戴比例和侧面高度。送展后会生成一份快照，之后再改工坊里的戒指也不会影响它。</div>
+  <div class="row">${opt('展示台','hand:0',!viewHand)}${opt('手模试戴','hand:1',viewHand)}${opt('看侧面','side')}</div>
+  <div class="row"><span class="lab">作品名</span><input type="text" data-i="name" maxlength="16" placeholder="给它起个名字" value="${esc(D.name)}"></div>
+  <div class="row"><span class="lab">设计说明</span><input type="text" data-i="note" maxlength="40" placeholder="一句话：你想表达什么" value="${esc(D.note)}"></div>
+  <div class="row"><span class="lab">展示角度</span>${['正面','三分侧','侧面'].map((n,i)=>opt(n,'angle:'+i,D.angle===i)).join('')}</div>
+  <div class="row"><span class="lab">送往</span>${th.map(t=>opt(THEMES[t].name,'theme:'+t,D.themeId===t)).join('')}</div>
+  ${warn.length?`<div class="small" style="color:var(--bad)">评委会看到：${warn.join('；')}。可以回上一步修。</div>`:''}
+  <div class="small">目标 <b>${THEMES[D.themeId].target} 分</b>（工艺×35% + 设计×30% + 主题×35%）· 主题分不低于 ${THEMES[D.themeId].minTheme} · 工艺分不低于 ${THEMES[D.themeId].minCraft}</div><button class="b pri big" data-a="submit">送展 ▸ ${THEMES[D.themeId].name}</button>`}
+ p.innerHTML=h;p.scrollTop=0;layout();bindGrind()}
+const nextBtn=t=>`<button class="b pri big" data-a="next">${t} ▸</button>`;
+function bindGrind(){const b=$('#grind');if(!b)return;const on=e=>{e.preventDefault();AU.init();if(Math.abs(cutDev)>14){toast('导线还没对上磨盘的红线');return}grinding=true;AU.grindOn();const k=curFacet();if(k>=0&&D.cutProg[k]===0)D.cutErr[k]=+cutDev.toFixed(1)},off=()=>{grinding=false;AU.grindOff()};b.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,off))}
+
+/* ================= 展会面板 ================= */
+function showPanel(){const sh=show,e=sh.entry,R_=e.results,T=sh.T,w=sh.works[sh.focus],bd=R_.board[sh.focus];let h=`<div class="small">${T.name} · 珠宝设计大会${sh.replay?' · 参展记录':''}</div>`;
+ const desc=d=>`${METALS[d.metal].name} · ${SETN[d.setting]} · ${CUTS[d.cut]}${ROUGHS[d.rough].name}${d.halo?` · ${d.halo>1?'双圈':'单圈'}围镶`:''}${d.pave?' · 戒臂密镶':''}${d.accents.length?` · 配石 ${d.accents.length} 颗`:''}`;
+ if(sh.phase==='tour'){h+=`<h2>「${esc(w.name)}」<span class="small">　${w.me?'你的作品':'设计：'+w.by}</span></h2><div class="small">${desc(w)}</div><div class="tip">${w.note?'“'+esc(w.note)+'”':'（没有设计说明）'}</div>
+  <div class="row"><button class="b" data-a="shFocus:-1">‹ 上一件</button><button class="b" data-a="shFocus:1">下一件 ›</button>${opt('全景','shWide')}</div>
+  <div class="small">拖动旋转、双指或滚轮缩放，可以贴近看每一件。</div><button class="b pri big" data-a="shJudge">请评委点评我的作品 ▸</button>`}
+ if(sh.phase==='judge'){const J=JUDGES[sh.ji],r=R_.me[J.id];const th=J.id==='craft'?R_.minCraft:J.id==='curator'?R_.minTheme:0;h+=`<h2>${J.role} · ${J.name}<span class="score">${r.score}</span></h2>${th?`<div class="small" style="color:${r.score<th?'var(--bad)':'var(--moss)'}">${J.id==='craft'?'工艺':'主题'}门槛 ${th} 分 · ${r.score<th?'没过':'通过'}</div>`:''}<div class="tip">${esc(r.text)}</div><button class="b pri big" data-a="shNext">${sh.ji<2?'下一位评委 ▸':'揭晓结果 ▸'}</button>`}
+ if(sh.phase==='reveal')h+=`<h2>揭晓中……</h2><div class="small">展台正在亮灯。</div>`;
+ if(sh.phase==='result'){const mine=R_.awards.filter(a=>a.w===0);h+=`<h2>${R_.pass===false?'未达标':mine.length?'你拿到了'+mine.map(a=>a.name).join('、'):'达标'}<span class="score">${R_.me.total}${R_.target?' / '+R_.target:''}</span></h2>`;
+  if(R_.target)h+=`<div class="meter" style="height:10px;margin:6px 0"><i style="width:${R_.me.total}%;background:${R_.pass?'var(--moss)':'var(--bad)'}"></i></div>`;
+  if(R_.pass===false)h+=`<div class="tip" style="border-color:var(--bad)"><b>这次没到目标</b><br>${R_.miss.map(esc).join('<br>')}<br><span class="small">未达标的作品不参与评奖，也不会解锁下一封邀请函。评委的话都指到了具体位置，回工坊改完可以再来。</span></div>`;
+  h+=R_.awards.map(a=>`<div class="${a.w===0?'award':'small'}">${a.name}　「${esc(R_.board[a.w].name)}」${R_.board[a.w].by==='你'?'（你）':' · '+R_.board[a.w].by}<span class="small">　${a.why}</span></div>`).join('');
+  h+=`<div class="small" style="margin-top:6px">总分 = 工艺×35% + 设计×30% + 主题×35%</div>`+R_.board.map(b=>`<div class="small">${b.me?'<b>':''}「${esc(b.name)}」${b.total} 分（工艺 ${b.craft} / 设计 ${b.design} / 主题 ${b.curator}）${b.me?'</b>':''}${!b.me&&b.line?'<br>　策展人：'+esc(b.line):''}</div>`).join('');
+  if(R_.shop&&R_.shop.length&&!sh.replay)h+=`<div class="tip"><b>店里的生意</b>　${R_.shop.map(esc).join('；')}</div>`;
+  if(R_.unlocks&&R_.unlocks.length&&!sh.replay)h+=`<div class="tip"><b>新解锁</b>　${R_.unlocks.map(esc).join('、')}</div>`;
+  h+=`<div class="row">${opt('带着反馈回工坊做第二版','secondVer')}${e.sold?'':opt('送去拍卖','auction:'+e.id,'','pri')}${R_.pass!==false?opt('批量生产','batchUI:'+e.id):''}${opt('看邀请函','invites')}${opt('设计手账','journal')}</div>`}
+ return h}
+function shFocus(i,wide){const sh=show;if(!wide){sh.focus=(i+4)%4;const p=sh.peds[sh.focus];camGo(p.pos,3.6,p.an,1.2)}else camGo(V3(0,2.4,0),15,cam.gth,1.05);cam.min=1.6;cam.max=20;renderPanel()}
+function enterShow(entry,replay){show=buildShow(entry);show.replay=replay;setMode('show');overlay(null);scene.background=bgc(show.T.bg);scene.fog=new THREE.Fog(show.T.bg,18,60);hemi.intensity=.6;key.intensity=.6;renderer.toneMappingExposure=1;show.peds.forEach(p=>{p.goal=.35});shFocus(0);cam.th=cam.gth-1;if(!replay){S.pending=entry.id;save()}}
+function reveal(){const sh=show;sh.phase='reveal';renderPanel();sh.peds.forEach(p=>p.goal=0);hemi.intensity=.08;key.intensity=.06;shFocus(0,true);cam.gth=sh.peds[0].an;
+ [3,2,1].forEach((i,k)=>setTimeout(()=>{if(show!==sh)return;sh.peds[i].goal=1;AU.lights(k)},900+k*700));
+ setTimeout(()=>{if(show!==sh)return;sh.peds[0].goal=1.25;AU.lights(3);AU.fanfare();const p=sh.peds[0];camGo(p.pos,4.2,p.an,1.2);sh.spin=1},3300);
+ setTimeout(()=>{if(show!==sh)return;sh.phase='result';hemi.intensity=.5;key.intensity=.45;S.pending=null;save();renderPanel()},6800)}
+
+/* ================= 覆盖页：首页 / 邀请函 / 草图 / 手账 ================= */
+function overlay(html){const o=$('#overlay');if(html==null){o.classList.remove('show');o.innerHTML='';layout();return}o.innerHTML=html;o.classList.add('show');o.scrollTop=0;o.querySelectorAll('canvas[data-sk]').forEach(c=>{c.width=c.height=240;const id=c.dataset.sk,L=SK[id]?SK[id].L:(S.userSketches.find(u=>u.id===id)||{}).L;if(L)drawSketch(c,L)});layout()}
+function floorCheck(){if(S.money<FLOOR&&!(D&&D.paid)&&!S.entries.some(e=>!e.sold)){S.money=FLOOR;save();money();setTimeout(()=>toast(`资金见底了。一位老主顾预付了订金，工坊资金补到 ¥${FLOOR}。`),400)}}
+function home(){floorCheck();setMode('home');$('#panel').style.display='none';scene.background=bgc(0x231a15);scene.fog=null;hemi.intensity=.7;key.intensity=.95;renderer.toneMappingExposure=1;ringHolder.visible=!!D;roughRig.visible=cutRig.visible=hand.visible=false;props.userData.pad.visible=true;if(D)refreshRing();camGo(V3(0,.2,0),7,.6,1.05);
+ const pend=S.pending&&S.entries.find(e=>e.id===S.pending);
+ let h=`<div class="sheet"><div class="sub">Gem Atelier</div><h1>宝石工坊</h1>`;
+ if(!S.intro)h+=`<p>老城楼上的这间小工坊，现在是你的了。抽屉里有一盒原石，窗边是一张磨旧的工作台，桌上压着一封信——本地珠宝设计大会的邀请函。</p><p>从一颗原石开始，切、磨、铸、镶、抛，做出你的第一枚戒指，带它去参展。</p><p>信封里还夹着大会给新工坊的 <b>¥${SEED.toLocaleString()} 启动资金</b>。原石、金属和每一颗碎钻都要花钱买，繁复的款式得先靠卖戒指攒出本钱。</p><button class="b pri big" data-a="invites">拆开邀请函 ▸</button>`;
+ else{h+=`<p class="small">工坊资金 ¥${S.money.toLocaleString()} · 已参展 ${S.entries.length} 次 · 已解锁草图 ${S.unlocked.sketches.length+S.userSketches.length} 张</p>`;
+  if(pend)h+=`<button class="b pri big" data-a="resumeShow">前往展会：「${esc(pend.design.name)}」正在等待评审 ▸</button><div style="height:8px"></div>`;
+  if(D)h+=`<button class="b ${pend?'':'pri'} big" data-a="resume">继续制作${D.name?'「'+esc(D.name)+'」':''} · 第 ${D.step+1} 步 ${STEPS[D.step]} ▸</button><div style="height:8px"></div>`;
+  h+=`<div class="row"><button class="b" data-a="invites">主题邀请函${S.unlocked.themes.some(t=>!S.opened.includes(t)&&!THEMES[t].sealed)?' <span class="tag new">新</span>':''}</button><button class="b" data-a="journal">设计手账${S.fresh.length?' <span class="tag new">'+S.fresh.length+'</span>':''}</button></div>`}
+ h+=`<p class="small">进度自动保存在这台设备的浏览器里。</p></div>`;overlay(h)}
+function invites(){let h=`<div class="sheet"><div class="sub">Invitations</div><h1>主题邀请函</h1><p class="small">每个主题可以反复参展，提交不同的作品。</p>`;
+ Object.keys(THEMES).forEach(id=>{const T=THEMES[id],un=S.unlocked.themes.includes(id),op=S.opened.includes(id),n=S.entries.filter(e=>e.themeId===id).length;
+  if(!un){h+=`<div class="letter sealed"><div class="seal" style="background:#8c8172">?</div><h2>未送达的信</h2><p class="small">在前面的展会达标之后，会有新的邀请函寄到。</p></div>`;return}
+  h+=`<div class="letter ${T.sealed?'sealed':''}"><div class="seal" style="background:${T.seal}">${T.ch}</div><div class="sub">${T.en}</div><h2>${T.name}</h2>`;
+  if(T.sealed)h+=`<p>${T.brief}</p><span class="tag">尚未开启 · 下一季</span>`;
+  else if(!op)h+=`<p class="small">一封新的邀请函，火漆还没拆。</p><button class="b pri" data-a="openInvite:${id}">拆开邀请函</button>`;
+  else h+=`<p>${T.brief}</p><p class="small"><b>目标 ${T.target} 分</b> · 主题分门槛 ${T.minTheme} · 工艺分门槛 ${T.minCraft}<br>已参展 ${n} 次${S.entries.some(e=>e.themeId===id&&passed(e))?' · 已达标':''} · 同台作品：${T.npcs.map(x=>'「'+x.name+'」').join('')}</p><button class="b pri" data-a="startTheme:${id}">为这个主题做一枚戒指 ▸</button>`;
+  h+=`</div>`});
+ h+=`<div class="row"><button class="b" data-a="home">返回工坊</button></div></div>`;overlay(h)}
+function skCard(id,L,name,sub,act,locked,isNew){return`<div class="card ${locked?'locked':''}" ${locked?'':`data-a="${act}"`}><canvas data-sk="${id}"></canvas><b>${locked?'🔒 ':''}${esc(name)}${isNew?' <span class="tag new">新</span>':''}</b><div class="small">${sub}</div></div>`}
+function pickSketch(themeId){const T=THEMES[themeId];let h=`<div class="sheet"><div class="sub">${T.en}</div><h1>选一张草图起步</h1><p class="small">草图只是起点：进了工作台，宝石、尺寸、方向、配石、戒托都可以改。已解锁的草图可以跨主题用。</p><div class="grid">
+ <div class="card" data-a="useSk:${themeId}:blank"><canvas style="background:#f7f0e0"></canvas><b>空白</b><div class="small">从零开始</div></div>`;
+ S.userSketches.forEach(u=>h+=skCard(u.id,u.L,u.name,'我的草图',`useSk:${themeId}:${u.id}`));
+ const ids=Object.keys(SK).sort((a,b)=>(SK[b].theme===themeId)-(SK[a].theme===themeId));
+ ids.forEach(id=>{const un=S.unlocked.sketches.includes(id);h+=skCard(id,SK[id].L,SK[id].name,un?SK[id].style:'解锁条件：'+SK[id].cond,`useSk:${themeId}:${id}`,!un,S.fresh.includes(id))});
+ h+=`</div><div class="row"><button class="b" data-a="invites">返回</button></div></div>`;overlay(h)}
+let jTab='sk';
+function journal(){let h=`<div class="sheet"><div class="sub">Design Journal</div><h1>设计手账</h1><div class="tabs">${[['sk','草图'],['rec','参展记录'],['res','研究'],['up','工坊升级']].map(t=>`<button class="b ${jTab===t[0]?'sel':''}" data-a="jtab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
+ if(jTab==='sk'){h+=`<h2>我的草图</h2>`;h+=S.userSketches.length?`<div class="grid">${S.userSketches.map(u=>skCard(u.id,u.L,u.name,'点击载入',`loadSk:${u.id}`)+'').join('')}</div><div class="row">${S.userSketches.map(u=>`<button class="b warn" data-a="delSk:${u.id}">删除「${esc(u.name)}」</button>`).join('')}</div>`:`<p class="small">还没有。在「布局草图」这一步点「存为我的草图」，或从参展记录里把成品存成草图。</p>`;
+  [['rain','雨后花园'],['coast','月光海岸'],['extra','工艺与设计成就'],['research','研究图纸 · 造型'],['sins','研究图纸 · 七宗罪'],['deco','装饰艺术之夜']].forEach(([t,n])=>{h+=`<h2>${n}</h2><div class="grid">`;Object.keys(SK).filter(id=>SK[id].theme===t).forEach(id=>{const un=S.unlocked.sketches.includes(id);h+=skCard(id,SK[id].L,SK[id].name,un?SK[id].style+' · 点击载入':'解锁条件：'+SK[id].cond,`loadSk:${id}`,!un,S.fresh.includes(id))});h+=`</div>`});S.fresh=[];save()}
+ if(jTab==='rec'){if(!S.entries.length)h+=`<p class="small">还没有参展记录。</p>`;S.entries.slice().reverse().forEach(e=>{const R_=e.results,aw=R_.awards.filter(a=>a.w===0).map(a=>a.name);h+=`<div class="letter"><div style="display:flex;gap:12px"><img src="${e.thumb}" alt="" style="width:96px;height:96px;border-radius:8px;object-fit:cover;background:#ddd;flex:none"><div><div class="sub">${THEMES[e.themeId].name} · ${e.date}</div><h2>「${esc(e.design.name)}」<span class="score">${R_.me.total}</span></h2><div class="small">${e.design.note?'“'+esc(e.design.note)+'”':''}</div>${aw.map(a=>`<span class="tag new">${a}</span>`).join('')}</div></div>
+  ${JUDGES.map(J=>`<div class="judge"><b>${J.role} ${J.name}</b><span class="score">${R_.me[J.id].score}</span><div class="small">${esc(R_.me[J.id].text)}</div></div>`).join('')}
+  <div class="small">${R_.pass===false?'<span style="color:var(--bad)">未达标（目标 '+R_.target+'）</span>':R_.target?'达标（目标 '+R_.target+'）':''}${e.sold?' · 已拍出 ¥'+e.sold.toLocaleString():''}</div><div class="row">${e.sold?'':`<button class="b pri" data-a="auction:${e.id}">送去拍卖</button>`}${R_.pass!==false?`<button class="b" data-a="batchUI:${e.id}">批量生产</button>`:''}<button class="b" data-a="replay:${e.id}">回展厅重看</button><button class="b" data-a="entrySk:${e.id}">把这枚戒指存成草图</button></div></div>`})}
+ if(jTab==='up')h+=upTab();
+ if(jTab==='res')h+=resTab();
+ h+=`<div class="row"><button class="b" data-a="closeOv">关闭</button></div></div>`;overlay(h)}
+const UP={
+ guide:{n:'切割台',lv:[[500,'导线吸附范围 +4°，打磨快一成'],[1100,'吸附 +8°，打磨快两成半'],[2300,'吸附 +11°，打磨快三成半'],[4800,'吸附 +15°，打磨快一倍']]},
+ setter:{n:'镶嵌台',lv:[[600,'绿色区加宽一档'],[1300,'绿色区再宽一档'],[2700,'再宽一档，绿色区游走幅度减半'],[5600,'再宽一档，指针慢 15%']]},
+ furnace:{n:'铸造炉',lv:[[700,'浇铸时间缩短一半'],[1500,'改金属、戒圈宽度、密镶不必重新浇铸'],[3200,'改镶嵌结构、高度、围镶、造型也不必重铸'],[6500,'改戒托后主石不用重新镶']]},
+ buff:{n:'抛光轮',lv:[[800,'每段扫一次就到镜面'],[1800,'扫过一段，相邻两段一起亮'],[3800,'一键抛光整圈']]},
+ crew:{n:'学徒',lv:[[900,'批量生产每次最多 4 件'],[2000,'每次最多 6 件，工费减半'],[4200,'同款每多卖一件只降价 8%']]},
+ supply:{n:'进货渠道',lv:[[1000,'用料九六折'],[2200,'用料九二折'],[4600,'用料八八折'],[9000,'用料八四折']]}};
+const REPQ=[0,2,4,7];
+// 名声：每件原创设计达标 +1，拿到的每个奖项 +1（同一设计只算最好的一次，复刻品不算）
+function repScore(){const best={};S.entries.forEach(e=>{if(!passed(e)||e.design.copy)return;const r=rootOf(e.design),v=1+e.results.awards.filter(w=>w.w===0).length;best[r]=Math.max(best[r]||0,v)});return Object.values(best).reduce((a,b)=>a+b,0)}
+const RES={
+ g_amethyst:{cat:'gem',n:'紫晶矿脉',p:300,rep:0,t:0,d:'原石「紫水晶」',gives:{roughs:['amethyst']}},
+ g_fanta:{cat:'gem',n:'芬达石货源',p:600,rep:1,t:0,d:'原石「芬达石」',gives:{roughs:['fanta']}},
+ g_opal:{cat:'gem',n:'欧珀矿主',p:700,rep:1,t:0,d:'原石「欧珀」（蛋面，转动时七彩）',gives:{roughs:['opal']}},
+ g_jade:{cat:'gem',n:'翡翠毛料',p:900,rep:2,t:0,d:'原石「翡翠」（蛋面）',gives:{roughs:['jade']}},
+ g_catseye:{cat:'gem',n:'猫眼石藏家',p:900,rep:3,t:0,d:'原石「猫眼石」（蛋面，一道会动的眼线）',gives:{roughs:['catseye']}},
+ g_paraiba:{cat:'gem',n:'帕拉伊巴配额',p:1400,rep:4,t:0,d:'原石「帕拉伊巴」',gives:{roughs:['paraiba']}},
+ g_ruby:{cat:'gem',n:'红宝石拍卖行',p:1800,rep:5,t:0,d:'原石「红宝石」',gives:{roughs:['ruby']}},
+ m_petal:{cat:'motif',n:'花瓣托',p:800,rep:0,t:1,d:'六片密镶花瓣从腰棱下向上托住主石。附图纸「花托」',gives:{motifs:['petal'],sketches:['m1']}},
+ m_fish:{cat:'motif',n:'游鱼',p:1500,rep:2,t:1,d:'主石作鱼身，密镶的尾鳍和侧鳍。附图纸「浅水」',gives:{motifs:['fish'],sketches:['m2']}},
+ m_butterfly:{cat:'motif',n:'蝴蝶',p:2400,rep:3,t:2,d:'两对密镶翅膀横展在手指上，带一对触须。附图纸「停」',gives:{motifs:['butterfly'],sketches:['m3']}},
+ m_dragonfly:{cat:'motif',n:'蜻蜓',p:3600,rep:5,t:2,d:'四片细长翅膀，尾巴用渐小的碎钻沿戒臂排开。附图纸「点水」',gives:{motifs:['dragonfly'],sketches:['m4']}},
+ b_sloth:{cat:'bp',n:'懒惰 · 卧月',p:1500,rep:4,t:1,d:'高级图纸，附带欧珀货源',gives:{sketches:['s4'],roughs:['opal']}},
+ b_pride:{cat:'bp',n:'傲慢 · 冠冕',p:1600,rep:4,t:1,d:'高级图纸，附带紫水晶货源',gives:{sketches:['s1'],roughs:['amethyst']}},
+ b_envy:{cat:'bp',n:'嫉妒 · 窥',p:1800,rep:5,t:1,d:'高级图纸，附带翡翠货源',gives:{sketches:['s2'],roughs:['jade']}},
+ b_wrath:{cat:'bp',n:'暴怒 · 荆棘',p:2400,rep:6,t:2,d:'高级图纸，附带红宝石货源',gives:{sketches:['s3'],roughs:['ruby']}}};
+function grant(id){const G=RES[id].gives,U=S.unlocked,out=[];S.done[id]=1;(G.roughs||[]).forEach(k=>{if(!U.roughs.includes(k)){U.roughs.push(k);out.push(`原石「${ROUGHS[k].name}」`)}});(G.motifs||[]).forEach(k=>{if(!S.motifs.includes(k)){S.motifs.push(k);out.push(`造型「${MOTIF[k].n}」`)}});(G.sketches||[]).forEach(k=>{if(!U.sketches.includes(k)){U.sketches.push(k);S.fresh.push(k);out.push(`图纸「${SK[k].name}」`)}});return out}
+function resTick(){if(!S.res)return[];S.res.left--;if(S.res.left>0)return[];const id=S.res.id;S.res=null;return grant(id).map(x=>'研究完成：'+x)}
+function resTab(){const rp=repScore();let h=`<p>工坊资金 <b>¥${S.money.toLocaleString()}</b> · 名声 <b>${rp}</b><br><span class="small">名声：每件原创设计达标 +1，每拿一个奖 +1（复刻品不算）。原石货源付钱即得；造型和高级图纸要等你办完展会才出结果，一次只能研究一项。</span></p>`;
+ if(S.res)h+=`<div class="tip"><b>研究中</b>　${RES[S.res.id].n}——再办完 ${S.res.left} 场展会出结果。</div>`;
+ [['gem','原石货源'],['motif','造型'],['bp','高级图纸 · 七宗罪']].forEach(([c,t])=>{h+=`<h2>${t}</h2>`;Object.keys(RES).filter(k=>RES[k].cat===c).forEach(k=>{const r=RES[k],done=S.done[k]||(c==='gem'&&S.unlocked.roughs.includes(r.gives.roughs[0])),doing=S.res&&S.res.id===k,why=rp<r.rep?`名声需要 ${r.rep}`:r.t&&S.res?'已有一项在研究':S.money<r.p?'资金不够':'';
+   h+=`<div class="letter" style="padding:10px 12px;margin:8px 0"><b>${r.n}</b>　<span class="small">${r.d}${r.t?` · 需 ${r.t} 场展会`:''}</span><div class="row" style="margin:6px 0 0">${done?'<span class="tag new">已完成</span>':doing?'<span class="tag">研究中</span>':`<button class="b ${why?'':'pri'}" data-a="research:${k}" ${why?'disabled':''}>¥${r.p.toLocaleString()} ${r.t?'开始研究':'买下货源'}</button>${why?`<span class="small">${why}</span>`:''}`}</div></div>`})});return h}
+function upTab(){const rp=repScore();let h=`${S.stock.length?`<div class="tip"><b>店里在售</b>　${S.stock.map(x=>{const e=S.entries.find(y=>y.id===x.entry);return e?`「${esc(e.design.name)}」${x.n} 件`:''}).join('、')}。每办完一场展会卖出几件。</div>`:''}<p>工坊资金 <b>¥${S.money.toLocaleString()}</b> · 名声 <b>${rp}</b><br><span class="small">每条线逐级升级，越往上越贵，而且要有足够的名声才肯卖给你。升级只改变效率和精度，不改变你的设计。</span></p>`;
+ Object.keys(UP).forEach(k=>{const u=UP[k],L=lv(k),nx=u.lv[L],why=nx?(rp<REPQ[L]?`名声需要 ${REPQ[L]}`:S.money<nx[0]?'资金不够':''):'';
+  h+=`<div class="letter" style="padding:10px 12px;margin:8px 0"><b>${u.n}</b>　<span style="letter-spacing:2px;color:var(--brass)">${'●'.repeat(L)}${'○'.repeat(u.lv.length-L)}</span>${L?`<div class="small">已有：${u.lv.slice(0,L).map(x=>x[1]).join('；')}</div>`:''}${nx?`<div class="small">下一级：${nx[1]}</div><div class="row" style="margin:6px 0 0"><button class="b ${why?'':'pri'}" data-a="buy:${k}" ${why?'disabled':''}>¥${nx[0].toLocaleString()} 升到 ${L+1} 级</button>${why?`<span class="small">${why}</span>`:''}</div>`:'<div class="small">已升满</div>'}</div>`});
+ return h+`<p class="small">之后还会开放：耳环、吊坠、胸针、成套设计，以及城市设计周和国际设计大会。</p>`}
+function budget(){const b=$('#budget');if(b&&D){const tot=cost(D),due=Math.max(0,tot-(D.paid||0));b.textContent=`用料 ¥${tot.toLocaleString()} · 已付 ¥${(D.paid||0).toLocaleString()} · 资金 ¥${S.money.toLocaleString()}${due>S.money?' · 不够付':''}`;b.style.color=due>S.money?'var(--bad)':''}}
+function money(){const m=$('#money');if(m)m.textContent='¥'+S.money.toLocaleString()}
+const SV={aqua:300,moss:220,rose:380,moon:420,night:900,amethyst:260,fanta:650,paraiba:1100,ruby:1300,jade:750,catseye:800,opal:600},MV={yellow:260,white:320,rose:240};
+// 用料成本：原石按大小的平方计价；金属按戒圈宽度；围镶、密镶、暗光环和配石另算
+const lv=k=>S.up[k]||0;
+function rawParts(d){return{stone:SV[d.rough]*d.size*d.size,metal:MV[d.metal]*(d.bandW/.2),melee:(d.halo||0)*180+(d.pave?220:0)+(d.gp?160:0)+(MOTIF[d.motif]?MOTIF[d.motif].c:0),acc:d.accents.reduce((s,a)=>s+(a.g==='pearl'?60:40)*a.s,0)}}
+const value=d=>{const c=rawParts(d);return Math.round(c.stone+c.metal+c.melee+c.acc)};   // 市价：估价和零售的基数
+function costParts(d){const c=rawParts(d),k=1-.04*lv('supply');return{stone:Math.round(c.stone*k),metal:Math.round(c.metal*k),melee:Math.round(c.melee*k),acc:Math.round(c.acc*k)}} // 进货价
+function cost(d,part){const c=costParts(d);return part==='stone'?c.stone:c.stone+c.metal+c.melee+c.acc}
+function pay(part){const due=Math.max(0,cost(D,part)-(D.paid||0));if(due>S.money){toast(`资金不足：这一步要付 ¥${due.toLocaleString()} 用料费，工坊只有 ¥${S.money.toLocaleString()}。减少用料，或先拍卖一枚戒指。`);return false}S.money-=due;D.paid=(D.paid||0)+due;money();save();if(due)toast(`付了 ¥${due.toLocaleString()} 用料费`);return true}
+const rootOf=d=>d.root||d.id;
+// 批量生产：复刻品在店里零售。同一设计每多卖一件，下一件便宜 10%
+const unitCost=e=>Math.round(cost(e.design)*(lv('crew')>=2?1.05:1.1));
+const unitPrice=(e,k)=>Math.round(value(e.design)*(.5+e.results.me.craft.score/100)*(passed(e)?1.1:.8)*Math.pow(lv('crew')>=3?.92:.9,k)/10)*10;
+const stockOf=e=>S.stock.filter(x=>x.root===rootOf(e.design)).reduce((n,x)=>n+x.n,0);
+function batchSheet(e){const c=unitCost(e),k0=(S.sales[rootOf(e.design)]||0)+stockOf(e);let rows='',sum=0;
+ for(let n=1;n<=[2,4,6,6][lv('crew')];n++){const pr=unitPrice(e,k0+n-1);sum+=pr-c;rows+=`<tr><td>第 ${n} 件</td><td>¥${pr.toLocaleString()}</td><td style="color:${pr>c?'var(--moss)':'var(--bad)'}">${pr>c?'+':''}${(pr-c).toLocaleString()}</td><td>${S.money>=c*n?`<button class="b ${pr>c?'pri':''}" data-a="batch:${e.id}:${n}">做 ${n} 件 · ¥${(c*n).toLocaleString()}</button>`:'<span class="small">资金不够</span>'}</td></tr>`}
+ overlay(`<div class="sheet"><div class="sub">Production</div><h1>批量生产</h1><div style="display:flex;gap:12px;margin:10px 0"><img src="${e.thumb}" alt="" style="width:96px;height:96px;border-radius:8px;object-fit:cover;flex:none"><div><h2>「${esc(e.design.name)}」</h2><div class="small">模具和工序都留着，学徒照着复刻，不用你再手动做一遍。<br>单件成本 <b>¥${c.toLocaleString()}</b>（用料 ¥${cost(e.design).toLocaleString()} + ${lv('crew')>=2?'半成':'一成'}工费）</div></div></div>
+ <div class="tip">复刻品放在店里零售，<b>每办完一场展会卖出几件</b>（分数越高、奖越多，卖得越快）。同一款每多卖一件，下一件便宜 ${lv('crew')>=3?8:10}%，所以一款设计能赚的钱是有限的。一次最多做 ${[2,4,6,6][lv('crew')]} 件（升级「学徒」可以更多）。${k0?`这一款已售出和在售共 ${k0} 件。`:''}</div>
+ <table style="width:100%;font-size:13.5px;border-collapse:collapse"><tr class="small"><td></td><td>预计售价</td><td>单件盈亏</td><td></td></tr>${rows}</table>
+ <div class="row" style="margin-top:12px"><button class="b" data-a="copyAsk:${e.id}">复刻一枚到工作台 · ¥${cost(e.design).toLocaleString()}</button><button class="b" data-a="closeOv">关闭</button></div><div class="small">复刻到工作台的那枚可以改一改、再去参展或拍卖；它是复刻品，拍卖时没有获奖溢价。</div></div>`)}
+function sellStock(){const out=[];S.stock.forEach(x=>{const e=S.entries.find(y=>y.id===x.entry);if(!e||!x.n)return;const dem=Math.min(x.n,1+e.results.awards.filter(w=>w.w===0).length+(e.results.me.total>=90?1:0));let got=0;for(let i=0;i<dem;i++){got+=unitPrice(e,S.sales[x.root]||0);S.sales[x.root]=(S.sales[x.root]||0)+1}x.n-=dem;S.money+=got;out.push(`「${e.design.name}」卖出 ${dem} 件，进账 ¥${got.toLocaleString()}${x.n?`，还剩 ${x.n} 件`:''}`)});S.stock=S.stock.filter(x=>x.n>0);return out}
+function estimate(e){const d=e.design,R_=e.results;
+ const mat=value(d);
+ const q=.5+R_.me.craft.score/100,pass=passed(e),tg=R_.target||THEMES[e.themeId].target;let a=pass?1+Math.max(0,R_.me.total-tg)/100*1.5:.7;const mult=[];
+ if(!d.copy)R_.awards.forEach(w=>{if(w.w===0){const k=w.id==='overall'?1.6:1.25;a*=k;mult.push(`${w.name} ×${k}`)}});a=Math.min(a,d.copy?1.15:2.2);const sat=d.copy?Math.pow(.9,S.sales[rootOf(d)]||0):1;a*=sat;if(d.copy)mult.push(`复刻品：没有获奖溢价${sat<1?'，同款已售 '+(S.sales[rootOf(d)]||0)+' 件，行情 ×'+sat.toFixed(2):''}`);
+ return{v:Math.max(50,Math.round(mat*q*a/10)*10),mat:Math.round(mat),q,pass,mult,over:Math.max(0,R_.me.total-tg)}}
+function auctionSheet(e){const E=estimate(e),f=n=>'¥'+(Math.round(n/10)*10).toLocaleString();
+ overlay(`<div class="sheet"><div class="sub">Auction</div><h1>珠宝拍卖</h1><div style="display:flex;gap:12px;margin:10px 0"><img src="${e.thumb}" alt="" style="width:110px;height:110px;border-radius:8px;object-fit:cover;flex:none"><div><h2>「${esc(e.design.name)}」</h2><div class="small">${THEMES[e.themeId].name} · ${e.results.me.total} 分</div><div class="serif" style="font-size:20px;margin-top:6px">估价 ${f(E.v*.8)} – ${f(E.v*1.2)}</div></div></div>
+ <div class="small">用料成本 ¥${E.mat.toLocaleString()}　×　做工 ${E.q.toFixed(2)}（工艺分 ${e.results.me.craft.score}）<br>${E.pass?`达标${E.over?`，超出目标 ${E.over} 分，溢价 +${Math.round(E.over*1.5)}%`:''}`:'<span style="color:var(--bad)">未达标，折价 ×0.7</span>'}${E.mult.length?(e.design.copy?'<br>':'<br>获奖加成：')+E.mult.join('、'):E.pass?'<br>没有奖项加成':''}</div>
+ <div class="tip">定一个底价。底价越高，成交价的下限越高，但没人出到底价就会流拍——同一批买家心里的价位不会变，每流拍一次他们愿出的上限还会降 8%。${e.flops?`这枚戒指已流拍 ${e.flops} 次。`:''}卖出后这枚戒指就离开工坊了。</div>
+ <div class="row"><button class="b" data-a="bid:${e.id}:0">无底价</button><button class="b pri" data-a="bid:${e.id}:1">底价 ${f(E.v*.8)}</button><button class="b" data-a="bid:${e.id}:2">底价 ${f(E.v*1.15)}</button></div><div class="row"><button class="b" data-a="closeOv">先不卖</button></div></div>`)}
+function runAuction(e,lvl){const E=estimate(e),r10=n=>Math.round(n/10)*10,res=[0,r10(E.v*.8),r10(E.v*1.15)][lvl],nb=Math.min(5,3+e.results.awards.filter(w=>w.w===0).length),who=['3 号牌','电话委托','后排的收藏家','7 号牌','网络竞拍'];
+ if(!e.ceil||e.ceil.length!==nb){e.ceil=Array.from({length:nb},()=>+(.7+Math.random()*.65).toFixed(3));save()}
+ const cool=Math.pow(.92,e.flops||0),ceil=e.ceil.map(k=>E.v*k*cool).sort((a,b)=>b-a),sold=ceil[0]>=res,final=sold?r10(Math.min(ceil[0],Math.max(res,ceil[1]*1.03))):0,start=r10(Math.max(res,E.v*.4)),steps=[];
+ if(sold){const n=final>start?5+Math.floor(Math.random()*3):1;for(let i=1;i<=n;i++)steps.push(r10(start+(final-start)*Math.pow(i/n,.7)));steps[steps.length-1]=final}
+ overlay(`<div class="sheet"><div class="sub">Auction</div><h1>「${esc(e.design.name)}」</h1><div class="small">${nb} 位竞拍者${res?' · 底价 ¥'+res.toLocaleString():' · 无底价'}</div><div class="serif" id="bidNow" style="font-size:38px;margin:14px 0">¥${start.toLocaleString()}</div><div id="bidLog" class="small" style="min-height:120px"></div><div id="bidEnd"></div></div>`);
+ let i=0,last=-1;const log=t=>{const l=$('#bidLog');if(l)l.innerHTML=`<div>${t}</div>`+l.innerHTML},tick=()=>{if(!$('#bidNow'))return;
+  if(i<steps.length){let w;do{w=Math.floor(Math.random()*nb)}while(w===last&&nb>1);last=w;$('#bidNow').textContent='¥'+steps[i].toLocaleString();log(`${who[w]}　出价 ¥${steps[i].toLocaleString()}`);AU.tone(880+i*40,.08,.1,'triangle');i++;setTimeout(tick,650+Math.random()*450)}
+  else if(sold){log('一次……两次……');setTimeout(()=>{if(!$('#bidEnd'))return;AU.tap();AU.click();AU.fanfare();S.money+=final;S.entries.forEach(x=>{if(x.design.id===e.design.id)x.sold=final});if(D&&D.id===e.design.id)D=null;save();money();
+    $('#bidEnd').innerHTML=`<div class="award">落槌！「${esc(e.design.name)}」以 ¥${final.toLocaleString()} 成交，归${who[last]}。</div><div class="small">工坊资金 ¥${S.money.toLocaleString()}</div><div class="row"><button class="b pri" data-a="shop">去看工坊升级</button><button class="b" data-a="invites">看邀请函</button><button class="b" data-a="home">回工坊</button></div>`},1100)}
+  else{log(`没有人出到底价 ¥${res.toLocaleString()}。`);e.flops=(e.flops||0)+1;save();setTimeout(()=>{if(!$('#bidEnd'))return;AU.tap();$('#bidEnd').innerHTML=`<div class="tip" style="border-color:var(--bad)">流拍。戒指还在你手里，但买家的兴趣凉了一些：每流拍一次，他们愿意出的上限降 8%。</div><div class="row"><button class="b pri" data-a="auction:${e.id}">重新定底价</button><button class="b" data-a="home">回工坊</button></div>`},900)}};
+ setTimeout(tick,700)}
+function ask(msg,yes,act){overlay(`<div class="sheet"><p>${msg}</p><div class="row"><button class="b pri" data-a="${act}">${yes}</button><button class="b" data-a="closeOv">取消</button></div></div>`)}
+function nameDialog(title,act,val){overlay(`<div class="sheet"><h2>${title}</h2><div class="row"><input type="text" id="nm" maxlength="12" value="${esc(val||'')}" placeholder="草图名字"></div><div class="row"><button class="b pri" data-a="${act}">收进手账</button><button class="b" data-a="closeOv">取消</button></div></div>`)}
+function back(){if(mode==='work'&&D){overlay(null);renderPanel()}else if(mode==='show'){overlay(null);renderPanel()}else home()}
+function startWith(themeId,L){D=newDesign(themeId,L?safeLayout(L):null);floorCheck();undo=[];S.intro=true;save();enterStep();toast(L?'草图已在工作台生成初始布局':'空白工作台，从零开始')}
+
+/* ================= 动作 ================= */
+function tween(dur,fn,done){const t0=performance.now();(function f(){const t=clamp((performance.now()-t0)/dur,0,1);fn(t);if(t<1)requestAnimationFrame(f);else done&&done()})()}
+const ACT={
+ home(){if(mode==='show'&&show&&show.phase==='reveal')return;AU.grindOff();home()},journal(){journal()},jtab(t){jTab=t;journal()},closeOv(){back()},invites(){S.intro=true;save();invites()},
+ sound(){S.sound=!S.sound;$('#snd').style.opacity=S.sound?1:.4;if(S.sound)AU.init();save()},
+ resume(){enterStep()},resumeShow(){const e=S.entries.find(x=>x.id===S.pending);if(e)enterShow(e,false)},
+ openInvite(id){if(!S.opened.includes(id))S.opened.push(id);const U=S.unlocked,got=[];if(id==='coast'){[['sketches','c1','草图「潮线」'],['bands','wave','戒臂「波浪臂」'],['roughs','moon','原石「月光石」'],['accents','pearl','配石「小珍珠」']].forEach(([k,v,n])=>{if(!U[k].includes(v)){U[k].push(v);got.push(n);if(k==='sketches')S.fresh.push(v)}})}AU.init();AU.ding();save();const T=THEMES[id];
+  overlay(`<div class="sheet"><div class="letter"><div class="seal" style="background:${T.seal}">${T.ch}</div><div class="sub">${T.en}</div><h1>${T.name}</h1><p>${T.brief}</p></div>${got.length?`<div class="tip"><b>随信寄来</b>　${got.join('、')}</div>`:''}<div class="row"><button class="b pri" data-a="startTheme:${id}">为这个主题做一枚戒指 ▸</button><button class="b" data-a="invites">稍后</button></div></div>`)},
+ startTheme(id){if(D&&D.step>0)ask('工作台上还有一枚没做完的戒指。开始新作品会替换它，已经付掉的用料费不会退（已提交的参展作品不受影响）。','开始新作品','pickTheme:'+id);else pickSketch(id)},pickTheme(id){pickSketch(id)},
+ useSk(themeId,id){const L=id==='blank'?null:SK[id]?SK[id].L:(S.userSketches.find(u=>u.id===id)||{}).L;startWith(themeId,L)},
+ loadSk(id){const tid=D?D.themeId:S.opened.filter(t=>!THEMES[t].sealed).slice(-1)[0];if(D&&D.step>0)ask('载入这张草图会开始一枚新戒指，替换工作台上未完成的作品。','载入草图',`useSk:${tid}:${id}`);else ACT.useSk(tid,id)},
+ delSk(id){S.userSketches=S.userSketches.filter(u=>u.id!==id);save();journal()},
+ pickSk(){ask('换一张草图会重新开始这枚戒指。想保留现在的布局，可以先「存为我的草图」。','去选草图','pickTheme:'+D.themeId)},
+ saveSk(){nameDialog('把当前布局存成草图','saveSkOk',D.name)},saveSkOk(){const n=($('#nm').value||'').trim()||'我的草图 '+(S.userSketches.length+1);S.userSketches.push({id:'u'+uid(),name:n,L:layoutOf(D)});save();back();toast(`「${n}」已收进设计手账`)},
+ entrySk(id){ACT._e=id;const e=S.entries.find(x=>x.id===id);nameDialog('把这枚戒指存成草图','entrySkOk',e.design.name)},entrySkOk(){const e=S.entries.find(x=>x.id===ACT._e),n=($('#nm').value||'').trim()||e.design.name;S.userSketches.push({id:'u'+uid(),name:n,L:layoutOf(e.design)});save();jTab='sk';journal();toast(`「${n}」已收进设计手账`)},
+ replay(id){const e=S.entries.find(x=>x.id===id);if(e){enterShow(e,true)}},
+ go(s){go(+s)},next(){go(D.step+1)},lockTip(t){toast('解锁条件：'+t)},
+ // 布局
+ addAcc(){pushUndo();const g='clear',n=D.accents.length,u=+(.4+.14*(n%3)).toFixed(2),v=+(n%2?-.12:.12).toFixed(2);if(D.sym){const p=uid();D.accents.push(A(u,0,1,g,p),A(-u,0,1,g,p))}else D.accents.push(A(u,v,1,g));sel={type:'accent',i:D.accents.length-1};AU.tap();refreshRing();renderPanel();save()},
+ sym(){D.sym=!D.sym;renderPanel();save()},undo(){if(!undo.length)return;Object.assign(D,JSON.parse(undo.pop()));sel=null;invalidateSoft();refreshRing();renderPanel();save()},
+ blank(){pushUndo();D.accents=[];D.mu=D.mv=0;D.rot=0;D.halo=0;D.pave=0;sel=null;refreshRing();renderPanel();save()},
+ motif(k){D.motif=k;invalidate('head');refreshRing();renderSteps();renderPanel();save()},resTab(){jTab='res';journal()},polishAll(){D.polish=Array(12).fill(1);AU.ding();refreshRing();renderSteps();renderPanel();save()},
+ gp(n){D.gp=+n;invalidate('head');refreshRing();renderSteps();renderPanel();save()},
+ halo(n){pushUndo();D.halo=+n;invalidate('head');refreshRing();renderSteps();renderPanel();save()},pave(n){pushUndo();D.pave=+n;invalidate('cast');refreshRing();renderSteps();renderPanel();save()},accSh(k){pushUndo();each(sel.i,a=>a.sh=k);refreshRing();renderPanel();save()},
+ accGem(k){pushUndo();each(sel.i,a=>a.g=k);refreshRing();renderPanel();save()},delAcc(){pushUndo();const a=D.accents[sel.i];D.accents=D.accents.filter(b=>b!==a&&!(D.sym&&a.p&&b.p===a.p));sel=null;refreshRing();renderPanel();save()},
+ // 原石
+ rough(k){if(ROUGHS[k].cabOnly&&D.cut!=='cab'){D.cut='cab';if(D.cutProg.some(p=>p>0))invalidate('cut')}if(D.rough!==k&&D.cutProg.some(p=>p>0)){toast('换了原石，切割要重新来');invalidate('cut')}if(D.rough!==k)D.roughPicked=false;D.rough=k;AU.tap();focusRough();renderSteps();renderPanel();save()},
+ loupe(){loupe=!loupe;focusRough();renderPanel()},inc(v){D.keepInc=v==='1';renderPanel();save()},useRough(){if(!pay('stone'))return;D.roughPicked=true;go(2)},
+ // 切割
+ cut(c){if(D.cut===c)return;if(ROUGHS[D.rough].cabOnly&&c!=='cab'){toast(ROUGHS[D.rough].name+'只适合磨成蛋面');return}D.cut=c;if(D.cutProg.some(p=>p>0))toast('换了切型，从粗坯重新磨');invalidate('cut');if(D.cast){D.cast=false;D.polish=Array(12).fill(0)}buildCut();renderSteps();renderPanel();save()},
+ assist(){S.assist=!S.assist;renderPanel();save()},refacet(i){i=+i;if(D.cutProg[i]<1)return;D.cutProg[i]=0;D.cutErr[i]=0;D.cutDone=false;D.seated=false;D.tight=[0,0,0,0];setSector(cutGem.userData.sectors[i],0);placeGuide();toast(`第 ${i+1} 组刻面返工`);renderSteps();renderPanel();save()},
+ // 戒托
+ metal(k){if(D.metal===k)return;D.metal=k;invalidate('cast');refreshRing();renderSteps();renderPanel();save()},setting(k){if(D.setting===k)return;D.setting=k;invalidate('head');refreshRing();renderSteps();renderPanel();save()},band(k){if(D.band===k)return;D.band=k;invalidate('cast');refreshRing();renderSteps();renderPanel();save()},
+ cast(){if(castT!=null||!pay())return;AU.noise(1.6,400,.7,.18,0,'lowpass');castT=0;tween(lv('furnace')>=1?1400:2600,t=>{castT=t;ring.userData.metals.forEach(m=>metalLook(m,t,ring.userData.col))},()=>{castT=null;D.cast=true;AU.ding();refreshRing();renderSteps();renderPanel();save()})},
+ // 镶嵌
+ seat(){if(dropT!=null)return;const g=ring.userData.gem,y0=g.position.y,y1=ring.userData.yg;dropT=0;tween(520,t=>{g.position.y=lerp(y0,y1,t*t)},()=>{dropT=null;D.seated=true;D.tilt=(Math.random()<.5?-1:1)*(.05+Math.random()*.05);AU.click();refreshRing();renderSteps();renderPanel();save()})},
+ fixTilt(){const t0=D.tilt;tween(260,t=>{ring.userData.gem.rotation.z=lerp(t0,0,t)},()=>{D.tilt=0;AU.tap();renderPanel();save()})},
+ tighten(){const i=D.tight.findIndex(t=>t===0);if(i<0)return;const T=tune(),d=Math.abs(tBar-tZone),q=d<T.g?1:d<T.y?.75:.45;D.tight[i]=q;if(q<1)D.miss=(D.miss||0)+1;AU.click();refreshRing();const N=setNames(D);toast(q===1?`咔哒——${N[i]}压实了`:(q>.5?`${N[i]}收了，但没完全压实`:`${N[i]}松着`)+'。点它可以重收，下一次绿色区会宽一点、指针慢一点');renderSteps();renderPanel();save()},
+ retight(i){i=+i;if(D.tight[i]===0)return;D.tight[i]=0;refreshRing();renderSteps();renderPanel();save()},
+ polish(){polishing=!polishing;if(polishing)camGo(V3(0,0,0),6.4,0,1.5);renderPanel()},
+ // 试戴送展
+ hand(v){viewHand=v==='1';hand.visible=viewHand;props.userData.pad.visible=!viewHand;props.visible=!viewHand;camGo(viewHand?V3(.8,.2,0):V3(0,.2,0),viewHand?13:6.2,viewHand?.5:.7,viewHand?.85:1.05);cam.max=20;renderPanel()},
+ side(){camGo(cam.gt,cam.gr,Math.PI/2,1.5)},angle(i){D.angle=+i;camGo(cam.gt,cam.gr,[0,.65,Math.PI/2][D.angle],1.2);renderPanel();save()},theme(t){D.themeId=t;renderPanel();save()},
+ submit(){if(!pay())return;if(!D.name.trim())D.name=THEMES[D.themeId].name+'·'+(S.entries.filter(e=>e.themeId===D.themeId).length+1)+' 号';hand.visible=false;props.visible=true;props.userData.pad.visible=true;sel=null;refreshRing();camGo(V3(0,.2,0),5.6,[0,.65,Math.PI/2][D.angle],1.15,true);camTick();const thumb=snap();layout();
+  const entry={id:uid(),themeId:D.themeId,date:new Date().toLocaleDateString('zh-CN'),design:clone(D),thumb};entry.results=runShow(entry);entry.results.shop=sellStock();S.entries.push(entry);entry.results.unlocks=applyUnlocks(entry).concat(resTick());money();save();AU.ding();enterShow(entry,false)},
+ // 展会
+ shFocus(d){shFocus(show.focus+ +d)},shWide(){shFocus(0,true)},shJudge(){show.phase='judge';show.ji=0;shFocus(0);AU.tap()},shNext(){if(show.ji<2){show.ji++;AU.tap();renderPanel()}else reveal()},
+ secondVer(){const e=show.entry;if(D&&D.id===e.design.id&&!e.sold){D.step=0;undo=[];save();enterStep();toast('这是工坊里的那枚戒指。改完可以再次送展，原来的参展作品不会变。')}else startWith(e.themeId,layoutOf(e.design))},
+ batchUI(id){const e=S.entries.find(x=>x.id===id);if(e&&passed(e))batchSheet(e)},
+ batch(id,n){n=+n;const e=S.entries.find(x=>x.id===id);if(!e||!passed(e))return;const c=unitCost(e)*n;if(S.money<c){toast('资金不够');return}S.money-=c;const root=rootOf(e.design),line=S.stock.find(x=>x.entry===e.id);if(line)line.n+=n;else S.stock.push({entry:e.id,root,n});save();money();AU.ding();toast(`${n} 件「${e.design.name}」投产，已上架。办完下一场展会就会开始卖。`);batchSheet(e)},
+ copyAsk(id){if(D&&(D.step>0||D.paid))ask('复刻会把这枚戒指放上工作台，替换现在台上的作品（已付的用料费不退）。','复刻到工作台','copyBench:'+id);else ACT.copyBench(id)},
+ copyBench(id){const e=S.entries.find(x=>x.id===id);if(!e)return;const c=cost(e.design);if(S.money<c){toast(`资金不够：复刻要 ¥${c.toLocaleString()} 用料费`);return}S.money-=c;D=clone(e.design);D.root=rootOf(e.design);D.id=uid();D.copy=true;D.paid=c;D.step=5;undo=[];save();money();enterStep();toast('复刻好了，和原作一模一样。可以直接送展，也可以先改。')},
+ auction(id){const e=S.entries.find(x=>x.id===id);if(e&&!e.sold)auctionSheet(e)},bid(id,l){const e=S.entries.find(x=>x.id===id);if(e&&!e.sold)runAuction(e,+l)},shop(){jTab='up';journal()},buy(k){const u=UP[k],L=lv(k),nx=u&&u.lv[L];if(!nx||S.money<nx[0]||repScore()<REPQ[L])return;S.money-=nx[0];S.up[k]=L+1;save();money();AU.ding();toast(`${u.n}升到 ${L+1} 级`);journal()},
+ research(id){const r=RES[id];if(!r||S.done[id]||S.money<r.p||repScore()<r.rep||(r.t&&S.res))return;S.money-=r.p;money();AU.ding();if(r.t){S.res={id,left:r.t};toast(`开始研究「${r.n}」，办完 ${r.t} 场展会出结果`)}else toast('到货：'+grant(id).join('、'));save();journal()}
+};
+function each(i,fn){const a=D.accents[i];D.accents.forEach(b=>{if(b===a||(D.sym&&a.p&&b.p===a.p))fn(b)})}
+function invalidateSoft(){/* 撤销可能改动戒托尺寸 */}
+const INP={
+ size(v){softUndo();D.size=+v;if(D.seated)invalidate('head');$('#v-size')&&($('#v-size').textContent=mmOf(D).toFixed(1)+'mm');refreshRing();save();budget()},
+ rot(v){softUndo();D.rot=+v*Math.PI/180;if(D.step===3)invalidate('head');$('#v-rot')&&($('#v-rot').textContent=v+'°');refreshRing();save()},
+ accS(v){softUndo();each(sel.i,a=>a.s=+v);refreshRing();save();budget()},
+ bandW(v){D.bandW=+v;const was=D.cast;invalidate('cast');$('#v-bandW').textContent=(D.bandW*9.2).toFixed(1)+'mm';refreshRing();if(was){renderSteps();renderPanel()}save();budget()},
+ height(v){D.height=+v;const was=D.cast;invalidate('head');$('#v-height').textContent=D.height<.33?'低':D.height<.67?'中':'高';refreshRing();if(was){renderSteps();renderPanel()}save()},
+ name(v){D.name=v;save()},note(v){D.note=v;save()}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;AU.init();const[a,...r]=el.dataset.a.split(':');if(ACT[a])ACT[a](...r)});
+document.addEventListener('input',e=>{const el=e.target.closest('[data-i]');if(el&&INP[el.dataset.i])INP[el.dataset.i](el.value)});
+
+/* ================= 指针交互 ================= */
+const ptrs=new Map(),ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let drag=null,moved=0,pinch=0,lastPol={};
+function setRay(e){const r=canvas.getBoundingClientRect();ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera)}
+function pick(e,root,key){setRay(e);const hits=ray.intersectObject(root,true);for(const h of hits){let o=h.object;if(o.userData[key]!=null)return o.userData[key]}return null}
+canvas.addEventListener('pointerdown',e=>{AU.init();canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);drag='pinch';return}
+ drag='orbit';if(mode==='work'){if(D.step===0&&ring){const p=pick(e,ring,'pick');if(p){pushUndo();const ch=!sel||sel.type!==p.type||sel.i!==p.i;sel=p;drag='item';if(ch){refreshRing();renderPanel()}}}else if(D.step===2)drag='cut';else if(D.step===4&&polishing){drag='polish';doPolish(e)}}});
+canvas.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+ if(drag==='pinch'&&ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);cam.gr=clamp(cam.gr*pinch/d,cam.min,cam.max);pinch=d}
+ else if(drag==='orbit'){cam.gth-=dx*.008;cam.gph=clamp(cam.gph-dy*.006,.12,1.56)}
+ else if(drag==='cut'){cutAng+=dx*.011}
+ else if(drag==='polish')doPolish(e);
+ else if(drag==='item'){setRay(e);const pl=new THREE.Plane(V3(0,1,0),-(RR+TH+.05)),pt=V3();if(ray.ray.intersectPlane(pl,pt)){if(sel.type==='accent'){const a=D.accents[sel.i];if(!a)return;a.u=+clamp(Math.asin(clamp(pt.x/1.1,-.95,.95)),-1.05,1.05).toFixed(3);a.v=+clamp(pt.z,-.75,.75).toFixed(3);if(D.sym&&a.p)D.accents.forEach(b=>{if(b!==a&&b.p===a.p){b.u=-a.u;b.v=a.v}})}else{D.mu=+clamp(pt.x,-.35,.35).toFixed(3);D.mv=+clamp(pt.z,-.2,.2).toFixed(3);if(D.seated)invalidate('head')}refreshRing()}}});
+const pup=e=>{ptrs.delete(e.pointerId);if(drag==='item'){if(moved<5)undo.pop();save();renderPanel()}else if(moved<6&&drag==='orbit'){if(mode==='work'&&D.step===0&&sel){sel=null;refreshRing();renderPanel()}else if(mode==='work'&&D.step===1){const id=pick(e,roughRig,'rough');if(id)ACT.rough(id)}else if(mode==='show'&&show.phase==='tour'){const i=pick(e,showG,'idx');if(i!=null)shFocus(i)}}if(ptrs.size<2&&drag==='pinch')drag=null;if(!ptrs.size)drag=null};
+canvas.addEventListener('pointerup',pup);canvas.addEventListener('pointercancel',pup);
+canvas.addEventListener('wheel',e=>{e.preventDefault();cam.gr=clamp(cam.gr*(1+e.deltaY*.001),cam.min,cam.max)},{passive:false});
+function doPolish(e){const k=pick(e,ring,'seg');if(k==null)return;const n=performance.now();if(lastPol.k===k&&n-lastPol.t<450)return;if(lastPol.k===k&&!lastPol.left)return;lastPol={k,t:n,left:false};if(D.polish[k]>=1)return;(lv('buff')>=2?[k,(k+1)%12,(k+11)%12]:[k]).forEach(j=>{D.polish[j]=Math.min(1,D.polish[j]+(lv('buff')?1:.5));const m=ring.userData.segs[j].material;m.userData.r=lerp(.62,.12,D.polish[j]);m.roughness=m.userData.r});AU.shimmer();if(D.polish[k]>=1&&D.polish.every(p=>p>=1)){AU.ding();toast('整圈都亮了');renderSteps()}const mt=$('#panel .meter i'),pf=Math.round(D.polish.reduce((a,b)=>a+b,0)/12*100);if(mt){mt.style.width=pf+'%';mt.parentNode.nextElementSibling.textContent=pf+'%'}save()}
+canvas.addEventListener('pointermove',e=>{if(drag==='polish'){const k=pick(e,ring,'seg');if(k!==lastPol.k)lastPol.left=true}});
+
+/* ================= 主循环 ================= */
+let last=performance.now();
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;camTick();
+ if(mode==='work'&&D){
+  if(D.step===2&&cutGem){const k=curFacet();if(k>=0){const a=(k+.5)*Math.PI*2/NF;let dv=a-cutAng;dv=((dv+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;cutDev=dv*180/Math.PI;if(S.assist&&Math.abs(cutDev)<11+[0,4,8,11,15][lv('guide')]&&(drag!=='cut'||Math.abs(cutDev)<5+lv('guide')*1.5))cutAng+=dv*.25;
+    const el=$('#dev');if(el)el.textContent=Math.abs(cutDev)<1.5?'导线已对齐 ✓':`偏差 ${Math.abs(cutDev).toFixed(0)}°`;
+    if(grinding){if(Math.abs(cutDev)>14){grinding=false;AU.grindOff();toast('转歪了，重新对齐再磨')}else{if(Math.abs(cutDev)>Math.abs(D.cutErr[k]))D.cutErr[k]=+cutDev.toFixed(1);D.cutProg[k]=Math.min(1,D.cutProg[k]+dt/[1.25,1.12,.95,.8,.62][lv('guide')]);setSector(cutGem.userData.sectors[k],D.cutProg[k]);const gm=$('#gm');if(gm)gm.style.width=D.cutProg[k]*100+'%';cutGem.position.x=(Math.random()-.5)*.015;
+      if(D.cutProg[k]>=1){grinding=false;AU.grindOff();AU.ding();if(D.cutProg.every(p=>p>=1)){D.cutDone=true;toast('切割完成——看它透亮起来了');AU.fanfare()}placeGuide();renderSteps();renderPanel();save()}}}}
+   else cutAng+=dt*.5;
+   cutGem.rotation.y=cutAng;cutRig.userData.wheel.rotation.y+=dt*(grinding?14:2);cutRig.userData.spark.intensity=grinding?1.5+Math.random()*2:0}
+  if(D.step===4){{const T=tune(),q=(now/T.per)%2;tBar=q<1?q:2-q;tZone=.5+T.amp*Math.sin(now*.0013+D.tight.filter(t=>t>0).length*1.9);const zg=$('#tzg'),zy=$('#tzy');if(zg){zg.style.left=(tZone-T.g)*100+'%';zg.style.width=T.g*200+'%';zy.style.left=(tZone-T.y)*100+'%';zy.style.width=T.y*200+'%'}}const b=$('#tbar');if(b)b.style.left=`calc(${tBar*100}% - 2px)`}
+  if(D.step===1)roughMeshes.forEach(g=>{g.rotation.y+=dt*(g.userData.rough===D.rough?.25:.05)})}
+ if(mode==='show'&&show){show.peds.forEach((p,i)=>{p.lit=lerp(p.lit,p.goal,.08);p.spot.intensity=p.lit*2.4;p.cone.material.opacity=p.lit*.085;p.glow.material.opacity=Math.min(1,p.lit);if(i===0&&show.spin>0){const st=dt/3.2;show.spin=Math.max(0,show.spin-st);p.rg.rotation.y+=Math.PI*2*Math.min(st,show.spin+st)}})}
+ renderer.render(scene,camera);requestAnimationFrame(frame)}
+
+/* ================= 启动 ================= */
+$('#snd').style.opacity=S.sound?1:.4;
+window.__cam=camera;window.__R=ROUGHS;window.__SK=Object.fromEntries(Object.entries(SK).map(([k,v])=>[k,v.L]));window.__scene=scene;window.__G={get bar(){return[tBar,tZone,tune()]},get S(){return S},get D(){return D},ACT,INP,judge,feat,get show(){return show},cam,setDev(v){cutAng=v}};
+money();layout();home();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
